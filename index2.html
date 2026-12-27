@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOD BUSINESS</title>
+<style>
+:root{--bg:#f4f6f3;--card:#fff;--text:#14231b;--line:#cfd8d1;--accent:#0f6b45}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1512;--card:#18211c;--text:#eef3ef;--line:#34423a;--accent:#2f9e6b}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);padding:32px 20px}
+main{max-width:380px;margin:auto}
+h1{font-size:28px;margin:0 0 20px;border-left:6px solid var(--accent);padding-left:12px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+label{display:block;margin:0 0 6px;font-weight:600}
+input,button{width:100%;font-size:16px;padding:13px;border-radius:10px;margin-bottom:14px}
+input{border:1px solid var(--line);background:var(--bg);color:var(--text)}
+button{border:0;background:var(--accent);color:#fff;font-weight:700}
+button.alt{background:none;color:var(--text);border:1px solid var(--line);margin:0}
+button:disabled{opacity:.5}
+[hidden]{display:none}
+#msg{min-height:24px}
+#shop section{margin-top:16px}
+li{list-style:none;border-top:1px solid var(--line);padding:12px 0}
+ul{padding:0;margin:0}
+.row{display:flex;gap:8px;margin-top:8px}.row *{margin:0}.row button{width:auto}
+.low{color:#d9534f;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>KOD BUSINESS</h1>
+<p id="msg" role="status">Chargement…</p>
+
+<section id="auth" hidden>
+  <form id="authForm">
+    <label for="email">Adresse e-mail</label>
+    <input id="email" type="email" autocomplete="email" required>
+    <label for="password">Mot de passe (8 caractères minimum)</label>
+    <input id="password" type="password" minlength="8" autocomplete="current-password" required>
+    <button value="login">Se connecter</button>
+    <button value="signup" class="alt">Créer un compte</button>
+  </form>
+</section>
+
+<section id="home" hidden>
+  <p id="who"></p>
+  <form id="orgForm" hidden>
+    <label for="org">Nom de votre entreprise</label>
+    <input id="org" required maxlength="80">
+    <button>Créer l’entreprise</button>
+  </form>
+  <h2 id="orgName"></h2>
+  <div id="shop" hidden>
+    <section>
+      <form id="prodForm">
+        <label for="pname">Nom du produit</label><input id="pname" required maxlength="100">
+        <label for="buy">Prix d’achat (FCFA)</label><input id="buy" type="number" min="0" inputmode="numeric" required>
+        <label for="sell">Prix de vente (FCFA)</label><input id="sell" type="number" min="0" inputmode="numeric" required>
+        <label for="qty">Quantité en stock</label><input id="qty" type="number" min="0" step="any" required>
+        <label for="low">Alerte si le stock descend à</label><input id="low" type="number" min="0" step="any" value="5" required>
+        <button>Ajouter le produit</button>
+      </form>
+    </section>
+    <section><h3>Mes produits</h3><ul id="list"></ul></section>
+  </div>
+  <button id="logout" class="alt">Se déconnecter</button>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const say = text => $('msg').textContent = text;
+const db = window.supabase.createClient(
+  'https://qelmrlqfbdjluwdbpmou.supabase.co',
+  'sb_publishable_YxMkghK0ufFlWKrTW5C3rQ_AyRTIJis');
+
+async function show() {
+  const { data: { session } } = await db.auth.getSession();
+  $('auth').hidden = !!session;
+  $('home').hidden = !session;
+  $('orgForm').hidden = true;
+  $('orgName').textContent = '';
+  $('shop').hidden = true;
+  $('list').replaceChildren();
+  if (!session) return say('');
+  $('who').textContent = 'Connecté : ' + session.user.email;
+  const { data, error } = await db.from('organizations').select('id,name');
+  if (error) return say('Erreur : ' + error.message);
+  say('');
+  if (!data.length) return $('orgForm').hidden = false;
+  orgId = data[0].id;
+  $('orgName').textContent = data[0].name;
+  $('shop').hidden = false;
+  await loadProducts();
+}
+
+$('authForm').onsubmit = async e => {
+  e.preventDefault();
+  const button = e.submitter || e.target.querySelector('button');
+  const login = { email: $('email').value.trim(), password: $('password').value };
+  button.disabled = true; say('Patientez…');
+  const { data, error } = button.value === 'signup'
+    ? await db.auth.signUp({ ...login, options: { emailRedirectTo: location.origin + location.pathname } })
+    : await db.auth.signInWithPassword(login);
+  button.disabled = false;
+  if (error) return say('Erreur : ' + error.message);
+  if (!data.session) return say('Vérifiez votre boîte e-mail pour confirmer le compte.');
+  show();
+};
+
+$('orgForm').onsubmit = async e => {
+  e.preventDefault();
+  const button = e.target.querySelector('button');
+  const name = $('org').value.trim();
+  if (!name) return;
+  button.disabled = true;
+  const { error } = await db.rpc('create_organization', { org_name: name });
+  button.disabled = false;
+  if (error) return say('Erreur : ' + error.message);
+  show();
+};
+
+let orgId, storeId;
+
+async function getStore() {
+  let r = await db.from('stores').select('id').eq('organization_id', orgId).order('created_at').limit(1);
+  if (r.error) throw r.error;
+  if (r.data.length) return r.data[0].id;
+  r = await db.from('stores').insert({ organization_id: orgId, name: 'Boutique principale' }).select('id').single();
+  if (r.error) throw r.error;
+  return r.data.id;
+}
+
+const saveStock = (productId, quantity) => db.from('stock_levels').upsert(
+  { organization_id: orgId, store_id: storeId, product_id: productId, quantity, updated_at: new Date().toISOString() },
+  { onConflict: 'store_id,product_id' });
+
+async function loadProducts() {
+  try { storeId = await getStore(); } catch (e) { return say('Erreur : ' + e.message); }
+  const { data, error } = await db.from('products')
+    .select('id,name,sale_price,low_stock_threshold,stock_levels(quantity,store_id)')
+    .eq('organization_id', orgId).order('name');
+  if (error) return say('Erreur : ' + error.message);
+  $('list').replaceChildren(...data.map(item));
+  if (!data.length) $('list').textContent = 'Aucun produit pour le moment.';
+}
+
+function item(p) {
+  const q = Number(p.stock_levels.find(l => l.store_id === storeId)?.quantity ?? 0);
+  const li = document.createElement('li');
+  const title = document.createElement('strong');
+  title.textContent = p.name;
+  const info = document.createElement('div');
+  info.textContent = Number(p.sale_price).toLocaleString('fr-FR') + ' FCFA, stock : ' + q;
+  if (q <= Number(p.low_stock_threshold)) { info.textContent += ' (stock faible)'; info.className = 'low'; }
+  const row = document.createElement('div'); row.className = 'row';
+  const input = document.createElement('input');
+  input.type = 'number'; input.min = 0; input.step = 'any'; input.value = q;
+  input.setAttribute('aria-label', 'Nouveau stock de ' + p.name);
+  const button = document.createElement('button'); button.textContent = 'Enregistrer';
+  button.onclick = async () => {
+    const value = Number(input.value);
+    if (input.value === '' || value < 0) return say('Saisissez une quantité valide.');
+    button.disabled = true;
+    const { error } = await saveStock(p.id, value);
+    button.disabled = false;
+    if (error) return say('Erreur : ' + error.message);
+    say('Stock enregistré : ' + p.name);
+    loadProducts();
+  };
+  row.append(input, button);
+  li.append(title, info, row);
+  return li;
+}
+
+$('prodForm').onsubmit = async e => {
+  e.preventDefault();
+  const button = e.target.querySelector('button');
+  const name = $('pname').value.trim();
+  if (!name || !storeId) return;
+  button.disabled = true;
+  const { data, error } = await db.from('products').insert({
+    organization_id: orgId, name, purchase_price: $('buy').value,
+    sale_price: $('sell').value, low_stock_threshold: $('low').value
+  }).select('id').single();
+  if (error) { button.disabled = false; return say('Erreur : ' + error.message); }
+  const stock = await saveStock(data.id, Number($('qty').value));
+  button.disabled = false;
+  e.target.reset();
+  say(stock.error ? 'Produit ajouté, mais stock non enregistré : ' + stock.error.message : 'Produit ajouté.');
+  loadProducts();
+};
+
+$('logout').onclick = async () => { await db.auth.signOut(); show(); };
+show();
+</script>
+</body>
+</html>
