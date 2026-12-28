@@ -67,6 +67,7 @@ nav button[aria-pressed="true"]{background:var(--accent);color:#fff}
       <p>Argent encaissé : <strong id="dCash">0</strong> FCFA</p>
       <p>Bénéfice sur les ventes : <strong id="dProfit">0</strong> FCFA</p>
       <p>Crédits à récupérer (total) : <strong id="dDebt">0</strong> FCFA</p>
+      <h3>Dernières ventes</h3><ul id="recent"></ul>
     </section>
     <section data-tab="sale">
       <h3>Nouvelle vente</h3>
@@ -116,6 +117,7 @@ async function show() {
   $('shop').hidden = true;
   $('list').replaceChildren();
   $('debts').replaceChildren();
+  $('recent').replaceChildren();
   if (!session) return say('');
   $('who').textContent = 'Connecté : ' + session.user.email;
   const { data, error } = await db.from('organizations').select('id,name');
@@ -293,12 +295,13 @@ function debt(d) {
 }
 
 async function loadDay() {
+  loadRecent();
   const start = new Date(); start.setHours(0, 0, 0, 0);
   const [sales, payments] = await Promise.all([
     db.from('sales').select('total,sale_items!sale_items_sale_id_fkey(quantity,cost_price,line_total)')
       .eq('organization_id', orgId).neq('status', 'cancelled').gte('created_at', start.toISOString()),
-    db.from('payments').select('amount').eq('organization_id', orgId)
-      .not('sale_id', 'is', null).gte('paid_at', start.toISOString())
+    db.from('payments').select('amount,sales!payments_sale_id_fkey!inner(status)').eq('organization_id', orgId)
+      .neq('sales.status', 'cancelled').gte('paid_at', start.toISOString())
   ]);
   const error = sales.error || payments.error;
   if (error) return say('Erreur : ' + error.message);
@@ -314,6 +317,37 @@ document.querySelectorAll('[data-go]').forEach(button => button.onclick = () => 
   say('');
   if (button.dataset.go === 'day') loadDay();
 });
+
+async function loadRecent() {
+  const { data, error } = await db.from('sales')
+    .select('id,total,status,created_at,sale_items!sale_items_sale_id_fkey(product_name,quantity)')
+    .eq('organization_id', orgId).order('created_at', { ascending: false }).limit(10);
+  if (error) return say('Erreur : ' + error.message);
+  $('recent').replaceChildren(...data.map(sale));
+  if (!data.length) $('recent').textContent = 'Aucune vente.';
+}
+
+function sale(v) {
+  const li = document.createElement('li');
+  const info = document.createElement('div');
+  info.textContent = v.sale_items.map(i => Number(i.quantity) + ' × ' + i.product_name).join(', ')
+    + ' : ' + money(v.total) + ' FCFA (' + new Date(v.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) + ')';
+  li.append(info);
+  if (v.status === 'cancelled') { info.textContent += ', annulée'; return li; }
+  const button = document.createElement('button');
+  button.className = 'alt'; button.textContent = 'Annuler cette vente';
+  button.onclick = async () => {
+    if (!confirm('Annuler cette vente ? Le stock sera remis. Rendez au client l’argent déjà payé.')) return;
+    button.disabled = true;
+    const { error } = await db.rpc('cancel_sale', { p_sale: v.id });
+    button.disabled = false;
+    if (error) return alert('Erreur : ' + error.message);
+    alert('Vente annulée.');
+    loadProducts();
+  };
+  li.append(button);
+  return li;
+}
 
 $('logout').onclick = async () => { await db.auth.signOut(); show(); };
 show();
