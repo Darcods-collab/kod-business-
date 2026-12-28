@@ -43,6 +43,15 @@ nav button[aria-pressed="true"]{background:var(--accent);color:#fff}
     <input id="password" type="password" minlength="8" autocomplete="current-password" required>
     <button value="login">Se connecter</button>
     <button value="signup" class="alt">Créer un compte</button>
+    <button type="button" id="forgot" class="alt" style="margin-top:14px">Mot de passe oublié</button>
+  </form>
+</section>
+
+<section id="reset" hidden>
+  <form id="resetForm">
+    <label for="newpass">Nouveau mot de passe (8 caractères minimum)</label>
+    <input id="newpass" type="password" minlength="8" autocomplete="new-password" required>
+    <button>Changer le mot de passe</button>
   </form>
 </section>
 
@@ -104,14 +113,18 @@ nav button[aria-pressed="true"]{background:var(--accent);color:#fff}
 <script>
 const $ = id => document.getElementById(id);
 const say = text => $('msg').textContent = text;
+let recovery = location.hash.includes('type=recovery');
 const db = window.supabase.createClient(
   'https://qelmrlqfbdjluwdbpmou.supabase.co',
   'sb_publishable_YxMkghK0ufFlWKrTW5C3rQ_AyRTIJis');
 
 async function show() {
   const { data: { session } } = await db.auth.getSession();
+  const resetting = recovery && !!session;
+  $('reset').hidden = !resetting;
   $('auth').hidden = !!session;
-  $('home').hidden = !session;
+  $('home').hidden = !session || resetting;
+  if (resetting) return say('Choisissez votre nouveau mot de passe.');
   $('orgForm').hidden = true;
   $('orgName').textContent = '';
   $('shop').hidden = true;
@@ -348,6 +361,28 @@ function sale(v) {
   li.append(button);
   return li;
 }
+
+$('forgot').onclick = async () => {
+  const email = $('email').value.trim();
+  if (!email) return say('Écrivez d’abord votre adresse e-mail.');
+  $('forgot').disabled = true; say('Patientez…');
+  const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  $('forgot').disabled = false;
+  say(error ? 'Erreur : ' + error.message : 'Si ce compte existe, un e-mail vient d’être envoyé.');
+};
+
+$('resetForm').onsubmit = async e => {
+  e.preventDefault();
+  const button = e.target.querySelector('button');
+  button.disabled = true;
+  const { error } = await db.auth.updateUser({ password: $('newpass').value });
+  button.disabled = false;
+  if (error) return say('Erreur : ' + error.message);
+  recovery = false;
+  e.target.reset();
+  alert('Mot de passe modifié.');
+  show();
+};
 
 $('logout').onclick = async () => { await db.auth.signOut(); show(); };
 show();
