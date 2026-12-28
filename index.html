@@ -13,8 +13,8 @@ main{max-width:380px;margin:auto}
 h1{font-size:28px;margin:0 0 20px;border-left:6px solid var(--accent);padding-left:12px}
 section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
 label{display:block;margin:0 0 6px;font-weight:600}
-input,button{width:100%;font-size:16px;padding:13px;border-radius:10px;margin-bottom:14px}
-input{border:1px solid var(--line);background:var(--bg);color:var(--text)}
+input,select,button{width:100%;font-size:16px;padding:13px;border-radius:10px;margin-bottom:14px}
+input,select{border:1px solid var(--line);background:var(--bg);color:var(--text)}
 button{border:0;background:var(--accent);color:#fff;font-weight:700}
 button.alt{background:none;color:var(--text);border:1px solid var(--line);margin:0}
 button:disabled{opacity:.5}
@@ -53,6 +53,20 @@ ul{padding:0;margin:0}
   <h2 id="orgName"></h2>
   <div id="shop" hidden>
     <section>
+      <h3>Nouvelle vente</h3>
+      <form id="saleForm">
+        <label for="sprod">Produit</label><select id="sprod" required></select>
+        <label for="sqty">Quantité</label><input id="sqty" type="number" min="0.001" step="any" value="1" required>
+        <p>Total : <strong id="total">0</strong> FCFA</p>
+        <label for="paid">Montant payé (FCFA)</label><input id="paid" type="number" min="0" step="any" required>
+        <label for="method">Moyen de paiement</label>
+        <select id="method"><option value="cash">Espèces</option><option value="mobile_money">Mobile money</option></select>
+        <label for="client">Nom du client (obligatoire si crédit)</label><input id="client" maxlength="100">
+        <button>Enregistrer la vente</button>
+      </form>
+    </section>
+    <section><h3>Crédits à encaisser</h3><ul id="debts"></ul></section>
+    <section>
       <form id="prodForm">
         <label for="pname">Nom du produit</label><input id="pname" required maxlength="100">
         <label for="buy">Prix d’achat (FCFA)</label><input id="buy" type="number" min="0" inputmode="numeric" required>
@@ -84,6 +98,7 @@ async function show() {
   $('orgName').textContent = '';
   $('shop').hidden = true;
   $('list').replaceChildren();
+  $('debts').replaceChildren();
   if (!session) return say('');
   $('who').textContent = 'Connecté : ' + session.user.email;
   const { data, error } = await db.from('organizations').select('id,name');
@@ -144,6 +159,12 @@ async function loadProducts() {
     .eq('organization_id', orgId).order('name');
   if (error) return say('Erreur : ' + error.message);
   $('list').replaceChildren(...data.map(item));
+  products = data;
+  const chosen = $('sprod').value;
+  $('sprod').replaceChildren(...data.map(p => new Option(p.name, p.id)));
+  if (data.some(p => p.id === chosen)) $('sprod').value = chosen;
+  updateTotal();
+  loadDebts();
   if (!data.length) $('list').textContent = 'Aucun produit pour le moment.';
 }
 
@@ -192,6 +213,65 @@ $('prodForm').onsubmit = async e => {
   say(stock.error ? 'Produit ajouté, mais stock non enregistré : ' + stock.error.message : 'Produit ajouté.');
   loadProducts();
 };
+
+let products = [];
+const money = n => Number(n).toLocaleString('fr-FR');
+
+function updateTotal() {
+  const p = products.find(p => p.id === $('sprod').value);
+  const total = Math.round((p ? p.sale_price : 0) * $('sqty').value * 100) / 100;
+  $('total').textContent = money(total);
+  $('paid').value = total;
+}
+$('sprod').onchange = updateTotal;
+$('sqty').oninput = updateTotal;
+
+$('saleForm').onsubmit = async e => {
+  e.preventDefault();
+  const button = e.target.querySelector('button');
+  button.disabled = true;
+  const { error } = await db.rpc('record_sale', {
+    p_product: $('sprod').value, p_store: storeId, p_qty: Number($('sqty').value),
+    p_paid: Number($('paid').value), p_method: $('method').value, p_customer: $('client').value
+  });
+  button.disabled = false;
+  if (error) return alert('Erreur : ' + error.message);
+  $('sqty').value = 1; $('client').value = '';
+  alert('Vente enregistrée.');
+  loadProducts();
+};
+
+async function loadDebts() {
+  const { data, error } = await db.from('sales')
+    .select('id,total,amount_paid,created_at,customers!sales_customer_id_fkey(name)')
+    .eq('organization_id', orgId).in('status', ['confirmed', 'partially_paid']).order('created_at');
+  if (error) return say('Erreur : ' + error.message);
+  $('debts').replaceChildren(...data.map(debt));
+  if (!data.length) $('debts').textContent = 'Aucun crédit en cours.';
+}
+
+function debt(d) {
+  const rest = Math.round((d.total - d.amount_paid) * 100) / 100;
+  const li = document.createElement('li');
+  const info = document.createElement('div');
+  info.textContent = (d.customers?.name || 'Client') + ' doit ' + money(rest) + ' FCFA (' + new Date(d.created_at).toLocaleDateString('fr-FR') + ')';
+  const row = document.createElement('div'); row.className = 'row';
+  const input = document.createElement('input');
+  input.type = 'number'; input.min = 0; input.step = 'any'; input.value = rest;
+  input.setAttribute('aria-label', 'Montant reçu');
+  const button = document.createElement('button'); button.textContent = 'Encaisser';
+  button.onclick = async () => {
+    button.disabled = true;
+    const { error } = await db.rpc('pay_debt', { p_sale: d.id, p_amount: Number(input.value), p_method: $('method').value });
+    button.disabled = false;
+    if (error) return alert('Erreur : ' + error.message);
+    alert('Paiement enregistré.');
+    loadDebts();
+  };
+  row.append(input, button);
+  li.append(info, row);
+  return li;
+}
 
 $('logout').onclick = async () => { await db.auth.signOut(); show(); };
 show();
