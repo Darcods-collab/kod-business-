@@ -140,7 +140,7 @@ const saveStock = (productId, quantity) => db.from('stock_levels').upsert(
 async function loadProducts() {
   try { storeId = await getStore(); } catch (e) { return say('Erreur : ' + e.message); }
   const { data, error } = await db.from('products')
-    .select('id,name,sale_price,low_stock_threshold,stock_levels(quantity,store_id)')
+    .select('id,name,sale_price,low_stock_threshold,stock_levels!stock_levels_product_id_fkey(quantity,store_id)')
     .eq('organization_id', orgId).order('name');
   if (error) return say('Erreur : ' + error.message);
   $('list').replaceChildren(...data.map(item));
