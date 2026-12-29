@@ -107,6 +107,8 @@ nav svg{display:block;margin:0 auto 3px}
       <form id="saleForm">
         <label for="sprod">Produit</label><select id="sprod" required></select>
         <label for="sqty">Quantité</label><input id="sqty" type="number" min="0.001" step="any" value="1" required>
+        <button type="button" id="addCart" class="alt" style="margin-bottom:14px">➕ Ajouter au panier (plusieurs articles)</button>
+        <ul id="cart"></ul>
         <p>Total : <strong id="total">0</strong> FCFA</p>
         <label for="paid">Montant payé (FCFA)</label><input id="paid" type="number" min="0" step="any" required>
         <label for="method">Moyen de paiement</label>
@@ -154,6 +156,7 @@ async function show() {
   $('shop').hidden = true;
   $('bell').hidden = $('burger').hidden = true;
   $('list').replaceChildren();
+  cart = []; $('cart').replaceChildren();
   $('debts').replaceChildren();
   $('recent').replaceChildren();
   $('explist').replaceChildren();
@@ -216,7 +219,7 @@ const saveStock = (productId, quantity) => db.from('stock_levels').upsert(
 async function loadProducts() {
   try { storeId = await getStore(); } catch (e) { return say('Erreur : ' + e.message); }
   const { data, error } = await db.from('products')
-    .select('id,name,sale_price,low_stock_threshold,stock_levels!stock_levels_product_id_fkey(quantity,store_id)')
+    .select('id,name,purchase_price,sale_price,low_stock_threshold,stock_levels!stock_levels_product_id_fkey(quantity,store_id)')
     .eq('organization_id', orgId).eq('is_active', true).order('name');
   if (error) return say('Erreur : ' + error.message);
   $('list').replaceChildren(...data.map(item));
@@ -286,7 +289,31 @@ function item(p) {
     say('Produit supprimé : ' + p.name);
     loadProducts();
   };
-  li.append(picture(p.name), title, info, row, del);
+  const edit = document.createElement('button');
+  edit.className = 'alt'; edit.textContent = 'Modifier (nom, prix)'; edit.style.marginTop = '8px';
+  const form = document.createElement('form'); form.hidden = true; form.style.marginTop = '8px';
+  const [newName, newBuy, newSell] = [['Nom', p.name, 'text'], ['Prix d’achat', p.purchase_price, 'number'], ['Prix de vente', p.sale_price, 'number']].map(([text, value, type]) => {
+    const label = document.createElement('label'); label.textContent = text;
+    const field = document.createElement('input');
+    field.type = type; field.value = value; field.required = true;
+    if (type === 'number') { field.min = 0; field.step = 'any'; }
+    label.append(field); form.append(label);
+    return field;
+  });
+  const save = document.createElement('button'); save.textContent = 'Valider les changements';
+  form.append(save);
+  edit.onclick = () => { form.hidden = !form.hidden; };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (!newName.value.trim()) return;
+    save.disabled = true;
+    const { error } = await db.from('products').update({ name: newName.value.trim(), purchase_price: newBuy.value, sale_price: newSell.value }).eq('id', p.id);
+    save.disabled = false;
+    if (error) return alert('Erreur : ' + error.message);
+    say('Produit modifié.');
+    loadProducts();
+  };
+  li.append(picture(p.name), title, info, row, edit, form, del);
   return li;
 }
 
@@ -311,26 +338,53 @@ $('prodForm').onsubmit = async e => {
 let products = [];
 const money = n => Number(n).toLocaleString('fr-FR');
 
+let cart = [];
+const lineTotal = x => { const p = products.find(p => p.id === x.product); return p ? Math.round(p.sale_price * x.qty * 100) / 100 : 0; };
+const current = () => ({ product: $('sprod').value, qty: Number($('sqty').value) });
+
 function updateTotal() {
-  const p = products.find(p => p.id === $('sprod').value);
-  const total = Math.round((p ? p.sale_price : 0) * $('sqty').value * 100) / 100;
+  cart = cart.filter(x => products.some(p => p.id === x.product));
+  const total = Math.round((cart.length ? cart : [current()]).reduce((t, x) => t + lineTotal(x), 0) * 100) / 100;
   $('total').textContent = money(total);
   $('paid').value = total;
 }
 $('sprod').onchange = updateTotal;
 $('sqty').oninput = updateTotal;
 
+function drawCart() {
+  $('cart').replaceChildren(...cart.map((x, index) => {
+    const li = document.createElement('li');
+    const info = document.createElement('div');
+    info.textContent = x.qty + ' × ' + products.find(p => p.id === x.product).name + ' : ' + money(lineTotal(x)) + ' FCFA';
+    const remove = document.createElement('button');
+    remove.type = 'button'; remove.className = 'alt'; remove.textContent = 'Retirer';
+    remove.onclick = () => { cart.splice(index, 1); drawCart(); };
+    li.append(info, remove);
+    return li;
+  }));
+  updateTotal();
+}
+
+$('addCart').onclick = () => {
+  const x = current();
+  if (!x.product || !(x.qty > 0)) return alert('Choisissez un produit et une quantité.');
+  cart.push(x);
+  $('sqty').value = 1;
+  drawCart();
+};
+
 $('saleForm').onsubmit = async e => {
   e.preventDefault();
-  const button = e.target.querySelector('button');
+  const button = e.submitter;
   button.disabled = true;
-  const { error } = await db.rpc('record_sale', {
-    p_product: $('sprod').value, p_store: storeId, p_qty: Number($('sqty').value),
+  const { error } = await db.rpc('record_cart', {
+    p_items: cart.length ? cart : [current()], p_store: storeId,
     p_paid: Number($('paid').value), p_method: $('method').value, p_customer: $('client').value
   });
   button.disabled = false;
   if (error) return alert('Erreur : ' + error.message);
-  $('sqty').value = 1; $('client').value = '';
+  cart = []; $('sqty').value = 1; $('client').value = '';
+  drawCart();
   alert('Vente enregistrée.');
   loadProducts();
 };
