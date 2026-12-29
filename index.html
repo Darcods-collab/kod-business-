@@ -346,6 +346,14 @@ async function loadDebts() {
   loadDay();
 }
 
+function waButton(label, text) {
+  const button = document.createElement('button');
+  button.type = 'button'; button.textContent = label;
+  button.style.cssText = 'background:#128c4b;margin-top:8px';
+  button.onclick = () => { location.href = 'https://wa.me/?text=' + encodeURIComponent(text); };
+  return button;
+}
+
 function debt(d) {
   const rest = Math.round((d.total - d.amount_paid) * 100) / 100;
   const li = document.createElement('li');
@@ -365,7 +373,9 @@ function debt(d) {
     loadDebts();
   };
   row.append(input, button);
-  li.append(info, row);
+  li.append(info, row, waButton('Relancer sur WhatsApp',
+    'Bonjour ' + (d.customers?.name || '') + ', il vous reste ' + money(rest) + ' FCFA à payer chez '
+    + $('orgName').textContent + ' (achat du ' + new Date(d.created_at).toLocaleDateString('fr-FR') + '). Merci !'));
   return li;
 }
 
@@ -491,7 +501,11 @@ function sale(v) {
     alert('Vente annulée.');
     loadProducts();
   };
-  li.append(button);
+  li.append(waButton('Envoyer le reçu', 'Reçu - ' + $('orgName').textContent + '\n'
+    + new Date(v.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) + '\n'
+    + v.sale_items.map(i => Number(i.quantity) + ' × ' + i.product_name).join('\n')
+    + '\nTotal : ' + money(v.total) + ' FCFA\nMerci de votre achat !'), button);
+  button.style.marginTop = '8px';
   return li;
 }
 
