@@ -100,7 +100,7 @@ nav svg{display:block;margin:0 auto 3px}
 <section><h3><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg> Dernières activités</h3><ul id="activity"></ul><button type="button" class="alt" data-go="history">Voir tout →</button></section></div>
 <section data-tab="history" hidden><h3>Dernières ventes</h3><p>Encaissé aujourd’hui : <strong id="dCash">0</strong> FCFA</p><ul id="recent"></ul></section>
 <section data-tab="more" hidden><h3>Plus</h3><p>Crédits à récupérer : <strong id="dDebt">0</strong> FCFA</p>
-<button type="button" data-go="credit">Crédits clients</button><button type="button" data-go="expense">Ajouter une dépense</button><button type="button" data-go="history">Historique des ventes</button></section>
+<button type="button" data-go="credit">Crédits clients</button><button type="button" data-go="expense">Ajouter une dépense</button><button type="button" data-go="history">Historique des ventes</button><button type="button" id="backup">💾 Télécharger ma sauvegarde</button></section>
 <section data-tab="expense" hidden><h3>Nouvelle dépense</h3><form id="expForm"><label for="edesc">Motif</label><input id="edesc" required maxlength="100"><label for="eamount">Montant (FCFA)</label><input id="eamount" type="number" min="1" required><button>Enregistrer la dépense</button></form><h3>Dépenses enregistrées</h3><ul id="explist"></ul></section>
     <section data-tab="sale" hidden>
       <h3>Nouvelle vente</h3>
@@ -529,6 +529,56 @@ $('resetForm').onsubmit = async e => {
   e.target.reset();
   alert('Mot de passe modifié.');
   show();
+};
+
+async function fetchAll(table, columns) {
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from(table).select(columns).eq('organization_id', orgId).order('id').range(from, from + 999);
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < 1000) return rows;
+  }
+}
+
+const cell = v => {
+  let t = String(v ?? '');
+  if (/^[=+\-@]/.test(t)) t = "'" + t;
+  return '"' + t.replace(/"/g, '""') + '"';
+};
+
+$('backup').onclick = async () => {
+  $('backup').disabled = true;
+  try {
+    const [products, stock, sales, items, expenses, customers] = await Promise.all([
+      fetchAll('products', 'id,name,purchase_price,sale_price,is_active'),
+      fetchAll('stock_levels', 'product_id,quantity'),
+      fetchAll('sales', 'id,created_at,total,amount_paid,status,customer_id'),
+      fetchAll('sale_items', 'sale_id,product_name,quantity,line_total'),
+      fetchAll('expenses', 'expense_date,description,amount'),
+      fetchAll('customers', 'id,name')
+    ]);
+    const client = id => customers.find(c => c.id === id)?.name || '';
+    const status = { paid: 'payée', partially_paid: 'crédit', confirmed: 'crédit', cancelled: 'annulée' };
+    const lines = [
+      ['PRODUITS'], ['Nom', 'Prix achat', 'Prix vente', 'Stock', 'Actif'],
+      ...products.map(p => [p.name, p.purchase_price, p.sale_price,
+        stock.filter(l => l.product_id === p.id).reduce((t, l) => t + Number(l.quantity), 0), p.is_active ? 'oui' : 'non']),
+      [], ['VENTES'], ['Date', 'Articles', 'Total', 'Payé', 'État', 'Client'],
+      ...sales.sort((a, b) => a.created_at.localeCompare(b.created_at)).map(v => [new Date(v.created_at).toLocaleString('fr-FR'),
+        items.filter(i => i.sale_id === v.id).map(i => Number(i.quantity) + ' × ' + i.product_name).join(', '),
+        v.total, v.amount_paid, status[v.status] || v.status, client(v.customer_id)]),
+      [], ['DÉPENSES'], ['Date', 'Motif', 'Montant'],
+      ...expenses.map(x => [x.expense_date, x.description, x.amount])
+    ];
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob(['\ufeff' + lines.map(l => l.map(cell).join(';')).join('\r\n')], { type: 'text/csv' }));
+    link.download = 'kod-business-' + new Date().toLocaleDateString('sv-SE') + '.csv';
+    link.click();
+  } catch (error) {
+    alert('Erreur : ' + error.message);
+  }
+  $('backup').disabled = false;
 };
 
 $('logout').onclick = async () => { await db.auth.signOut(); show(); };
