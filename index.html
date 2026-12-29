@@ -213,7 +213,7 @@ async function loadProducts() {
   try { storeId = await getStore(); } catch (e) { return say('Erreur : ' + e.message); }
   const { data, error } = await db.from('products')
     .select('id,name,sale_price,low_stock_threshold,stock_levels!stock_levels_product_id_fkey(quantity,store_id)')
-    .eq('organization_id', orgId).order('name');
+    .eq('organization_id', orgId).eq('is_active', true).order('name');
   if (error) return say('Erreur : ' + error.message);
   $('list').replaceChildren(...data.map(item));
   products = data;
@@ -251,7 +251,19 @@ function item(p) {
     loadProducts();
   };
   row.append(input, button);
-  li.append(title, info, row);
+  const del = document.createElement('button');
+  del.className = 'alt'; del.textContent = 'Supprimer ce produit';
+  del.style.marginTop = '8px';
+  del.onclick = async () => {
+    if (!confirm('Supprimer « ' + p.name + ' » ? L’historique des ventes sera conservé.')) return;
+    del.disabled = true;
+    const { error } = await db.from('products').update({ is_active: false }).eq('id', p.id);
+    del.disabled = false;
+    if (error) return alert('Erreur : ' + error.message);
+    say('Produit supprimé : ' + p.name);
+    loadProducts();
+  };
+  li.append(title, info, row, del);
   return li;
 }
 
