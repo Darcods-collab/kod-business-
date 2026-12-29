@@ -49,6 +49,8 @@ header button{width:46px;margin:0;padding:10px;background:#fff;color:var(--navy)
 .promo button{position:relative;width:auto;background:#ffd60a;color:var(--navy);border-radius:20px;padding:8px 10px;font-size:11px;margin:30px 0 0}
 .act{display:flex;gap:10px;align-items:center;font-size:13px}.act i{background:#0c8f4f;color:#fff;border-radius:50%;padding:8px}.act div{flex:1}.act em{font-style:normal;font-weight:700;background:#e3f6ea;border-radius:14px;padding:5px 9px}
 nav svg{display:block;margin:0 auto 3px}
+.pic{float:left;width:60px;height:60px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:34px;margin-right:12px}
+.row{clear:both}
 </style>
 </head>
 <body>
@@ -99,7 +101,7 @@ nav svg{display:block;margin:0 auto 3px}
 <section data-tab="history" hidden><h3>Dernières ventes</h3><p>Encaissé aujourd’hui : <strong id="dCash">0</strong> FCFA</p><ul id="recent"></ul></section>
 <section data-tab="more" hidden><h3>Plus</h3><p>Crédits à récupérer : <strong id="dDebt">0</strong> FCFA</p>
 <button type="button" data-go="credit">Crédits clients</button><button type="button" data-go="expense">Ajouter une dépense</button><button type="button" data-go="history">Historique des ventes</button></section>
-<section data-tab="expense" hidden><h3>Nouvelle dépense</h3><form id="expForm"><label for="edesc">Motif</label><input id="edesc" required maxlength="100"><label for="eamount">Montant (FCFA)</label><input id="eamount" type="number" min="1" required><button>Enregistrer la dépense</button></form></section>
+<section data-tab="expense" hidden><h3>Nouvelle dépense</h3><form id="expForm"><label for="edesc">Motif</label><input id="edesc" required maxlength="100"><label for="eamount">Montant (FCFA)</label><input id="eamount" type="number" min="1" required><button>Enregistrer la dépense</button></form><h3>Dépenses enregistrées</h3><ul id="explist"></ul></section>
     <section data-tab="sale" hidden>
       <h3>Nouvelle vente</h3>
       <form id="saleForm">
@@ -154,6 +156,8 @@ async function show() {
   $('list').replaceChildren();
   $('debts').replaceChildren();
   $('recent').replaceChildren();
+  $('explist').replaceChildren();
+  $('activity').replaceChildren();
   if (!session) return say('');
   $('who').textContent = 'Connecté : ' + session.user.email;
   const { data, error } = await db.from('organizations').select('id,name');
@@ -227,6 +231,25 @@ async function loadProducts() {
   if (!data.length) $('list').textContent = 'Aucun produit pour le moment.';
 }
 
+const PICS = [
+  [/pantalon|jean/, '👖', '#dbe7ff'], [/chemise|t-?shirt|vetement|habit|polo/, '👕', '#e3f4ff'],
+  [/robe|pagne|boubou|jupe/, '👗', '#fde2f0'], [/tissu|rouleau/, '🧵', '#efe3ff'],
+  [/chaussure|basket|sandale/, '👟', '#eceff3'], [/sac\b/, '👜', '#f3e6d8'],
+  [/riz/, '🍚', '#f4f1e4'], [/pain/, '🍞', '#f8ead0'], [/viande|poulet/, '🍗', '#f6dfd6'], [/poisson/, '🐟', '#dff1f7'],
+  [/boisson|jus|soda|coca/, '🥤', '#f8dada'], [/eau/, '💧', '#dcefff'], [/lait/, '🥛', '#eef3f8'],
+  [/huile/, '🫒', '#eef3d2'], [/sucre|bonbon/, '🍬', '#ffe3ec'], [/fruit|mangue|banane|orange/, '🍌', '#fff4c7'],
+  [/legume|tomate|oignon/, '🍅', '#ffe0dc'], [/savon|lessive/, '🧼', '#dcf5ee'],
+  [/telephone|chargeur|ecouteur/, '📱', '#e4e6ff'], [/nourriture|aliment|pate|biscuit/, '🍲', '#fdebd3']
+];
+function picture(name) {
+  const n = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const found = PICS.find(([words]) => new RegExp('\\b(?:' + words.source + ')').test(n));
+  const box = document.createElement('div'); box.className = 'pic';
+  box.textContent = found ? found[1] : '📦';
+  box.style.background = found ? found[2] : '#e8eefb';
+  return box;
+}
+
 function item(p) {
   const q = Number(p.stock_levels.find(l => l.store_id === storeId)?.quantity ?? 0);
   const li = document.createElement('li');
@@ -263,7 +286,7 @@ function item(p) {
     say('Produit supprimé : ' + p.name);
     loadProducts();
   };
-  li.append(title, info, row, del);
+  li.append(picture(p.name), title, info, row, del);
   return li;
 }
 
@@ -346,8 +369,33 @@ function debt(d) {
   return li;
 }
 
+async function loadExpenses() {
+  const { data, error } = await db.from('expenses').select('id,description,amount,expense_date')
+    .eq('organization_id', orgId).order('expense_date', { ascending: false }).limit(30);
+  if (error) return say('Erreur : ' + error.message);
+  $('explist').replaceChildren(...data.map(x => {
+    const li = document.createElement('li');
+    const info = document.createElement('div');
+    info.textContent = x.description + ' : ' + money(x.amount) + ' FCFA (' + new Date(x.expense_date).toLocaleDateString('fr-FR') + ')';
+    const del = document.createElement('button');
+    del.className = 'alt'; del.textContent = 'Supprimer cette dépense';
+    del.onclick = async () => {
+      if (!confirm('Supprimer cette dépense ?')) return;
+      del.disabled = true;
+      const { error } = await db.from('expenses').delete().eq('id', x.id);
+      del.disabled = false;
+      if (error) return alert('Erreur : ' + error.message);
+      loadDay();
+    };
+    li.append(info, del);
+    return li;
+  }));
+  if (!data.length) $('explist').textContent = 'Aucune dépense.';
+}
+
 async function loadDay() {
   loadRecent();
+  loadExpenses();
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const prev = new Date(today); prev.setDate(prev.getDate() - 1);
   const ymd = d => d.toLocaleDateString('sv-SE');
