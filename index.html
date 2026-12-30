@@ -85,6 +85,8 @@ nav svg{display:block;margin:0 auto 3px}
   <p>Vos données sont conservées.</p>
   <p><strong>5 000 FCFA</strong> pour 2 mois, ou <strong>20 000 FCFA</strong> par an.</p>
   <p id="payInfo"></p>
+  <button type="button" data-pay="5000">Payer 5 000 F (2 mois)</button>
+  <button type="button" data-pay="20000">Payer 20 000 F (1 an)</button>
   <p>Envoyez ensuite à ce numéro la référence du paiement et l’adresse e-mail de votre compte.</p>
   <button type="button" class="alt" onclick="location.reload()">J’ai payé, vérifier</button>
   <button type="button" class="alt" style="margin-top:8px" onclick="document.getElementById('logout').click()">Se déconnecter</button>
@@ -181,6 +183,7 @@ async function show() {
   const plan = sub.data[0];
   if (plan) {
     const left = new Date(plan.expires_at) - Date.now();
+    payNumber = plan.payment_number.replace(/\D/g, '');
     $('payInfo').textContent = 'Payez par Orange Money au ' + plan.payment_number + ' (' + plan.company + ').';
     if (left <= 0) { $('home').hidden = true; $('paywall').hidden = false; return say(''); }
     const days = Math.ceil(left / 86400000);
@@ -659,6 +662,17 @@ $('backup').onclick = async () => {
   }
   $('backup').disabled = false;
 };
+
+let payNumber = '';
+document.querySelectorAll('[data-pay]').forEach(button => button.onclick = async () => {
+  const code = '*144*2*1*' + payNumber + '*' + button.dataset.pay + '#';
+  if (/iPhone|iPad/.test(navigator.userAgent)) {
+    try { await navigator.clipboard.writeText(code); } catch (e) {}
+    alert('Code : ' + code + '\nIl est copié. Ouvrez Téléphone, Clavier, restez appuyé en haut pour coller, puis appelez.');
+  } else {
+    location.href = 'tel:' + encodeURIComponent(code);
+  }
+});
 
 $('logout').onclick = async () => { await db.auth.signOut(); show(); };
 show();
