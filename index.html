@@ -572,7 +572,7 @@ document.querySelectorAll('[data-go]').forEach(button => button.onclick = () => 
 
 async function loadRecent() {
   const { data, error } = await db.from('sales')
-    .select('id,total,status,created_at,sale_items!sale_items_sale_id_fkey(product_name,quantity)')
+    .select('id,total,amount_paid,status,created_at,sale_items!sale_items_sale_id_fkey(product_name,quantity)')
     .eq('organization_id', orgId).order('created_at', { ascending: false }).limit(10);
   if (error) return say('Erreur : ' + error.message);
   $('recent').replaceChildren(...data.map(sale));
@@ -600,7 +600,9 @@ function sale(v) {
   li.append(waButton('Envoyer le reçu', 'Reçu - ' + $('orgName').textContent + '\n'
     + new Date(v.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) + '\n'
     + v.sale_items.map(i => Number(i.quantity) + ' × ' + i.product_name).join('\n')
-    + '\nTotal : ' + money(v.total) + ' FCFA\nMerci de votre achat !'), button);
+    + '\nTotal : ' + money(v.total) + ' FCFA\nPayé : ' + money(v.amount_paid) + ' FCFA\n'
+    + (Number(v.total) > Number(v.amount_paid) ? 'Reste à payer : ' + money(Math.round((v.total - v.amount_paid) * 100) / 100) + ' FCFA' : 'Entièrement payé')
+    + '\nMerci de votre achat !'), button);
   button.style.marginTop = '8px';
   return li;
 }
