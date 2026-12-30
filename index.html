@@ -80,7 +80,18 @@ nav svg{display:block;margin:0 auto 3px}
   </form>
 </section>
 
+<section id="paywall" hidden>
+  <h3>Abonnement expiré</h3>
+  <p>Vos données sont conservées.</p>
+  <p><strong>5 000 FCFA</strong> pour 2 mois, ou <strong>20 000 FCFA</strong> par an.</p>
+  <p id="payInfo"></p>
+  <p>Envoyez ensuite à ce numéro la référence du paiement et l’adresse e-mail de votre compte.</p>
+  <button type="button" class="alt" onclick="location.reload()">J’ai payé, vérifier</button>
+  <button type="button" class="alt" style="margin-top:8px" onclick="document.getElementById('logout').click()">Se déconnecter</button>
+</section>
+
 <section id="home" hidden>
+  <p id="subNote"></p>
   <p id="who"></p>
   <form id="orgForm" hidden>
     <label for="org">Nom de votre entreprise</label>
@@ -152,6 +163,8 @@ async function show() {
   $('home').hidden = !session || resetting;
   if (resetting) return say('Choisissez votre nouveau mot de passe.');
   $('orgForm').hidden = true;
+  $('paywall').hidden = true;
+  $('subNote').textContent = '';
   $('orgName').textContent = '';
   $('shop').hidden = true;
   $('bell').hidden = $('burger').hidden = true;
@@ -163,6 +176,18 @@ async function show() {
   $('activity').replaceChildren();
   if (!session) return say('');
   $('who').textContent = 'Connecté : ' + session.user.email;
+  const sub = await db.rpc('my_subscription');
+  if (sub.error) return say('Erreur : ' + sub.error.message);
+  const plan = sub.data[0];
+  if (plan) {
+    const left = new Date(plan.expires_at) - Date.now();
+    $('payInfo').textContent = 'Payez par Orange Money au ' + plan.payment_number + ' (' + plan.company + ').';
+    if (left <= 0) { $('home').hidden = true; $('paywall').hidden = false; return say(''); }
+    const days = Math.ceil(left / 86400000);
+    $('subNote').textContent = days <= 7
+      ? '⚠️ Votre accès expire dans ' + days + ' jour(s). Payez au ' + plan.payment_number + ' (' + plan.company + ').'
+      : 'Accès valable jusqu’au ' + new Date(plan.expires_at).toLocaleDateString('fr-FR');
+  }
   const { data, error } = await db.from('organizations').select('id,name');
   if (error) return say('Erreur : ' + error.message);
   say('');
