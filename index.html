@@ -186,7 +186,7 @@ async function show() {
     const days = Math.ceil(left / 86400000);
     $('subNote').textContent = days <= 7
       ? '⚠️ Votre accès expire dans ' + days + ' jour(s). Payez au ' + plan.payment_number + ' (' + plan.company + ').'
-      : 'Accès valable jusqu’au ' + new Date(plan.expires_at).toLocaleDateString('fr-FR');
+      : '';
   }
   const { data, error } = await db.from('organizations').select('id,name');
   if (error) return say('Erreur : ' + error.message);
