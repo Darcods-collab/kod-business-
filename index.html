@@ -521,10 +521,11 @@ async function loadDay() {
     const pct = before > 0 ? Math.round((value - before) / before * 100) : null;
     $(id + 'P').textContent = pct === null ? '' : (pct >= 0 ? '↑ +' : '↓ ') + pct + ' %';
   };
-  show('dSales', sum(now, v => v.total), sum(old, v => v.total));
+  
   const paidToday = payments.data.filter(x => new Date(x.paid_at) >= today);
   const paidBefore = payments.data.filter(x => new Date(x.paid_at) < today);
   show('dProfit', sum(paidToday, x => x.profit), sum(paidBefore, x => x.profit));
+  show('dSales', sum(paidToday, x => x.amount), sum(paidBefore, x => x.amount));
   show('dExp', sum(spent.data.filter(x => x.expense_date === ymd(today)), x => x.amount),
     sum(spent.data.filter(x => x.expense_date === ymd(prev)), x => x.amount));
   $('dCash').textContent = money(sum(paidToday, x => x.amount));
