@@ -128,7 +128,7 @@ nav svg{display:block;margin:0 auto 3px}
 <form id="buyForm"><label for="budget">Argent disponible (FCFA)</label><input id="budget" type="number" min="1" required><button>Me conseiller</button></form>
 <p style="font-size:13px">Conseil basé sur vos ventes des 30 derniers jours. À vous de vérifier avant d’acheter.</p><ul id="advice"></ul></section>
 <section data-tab="more" hidden><h3>Plus</h3><p>Crédits à récupérer : <strong id="dDebt">0</strong> FCFA</p>
-<button type="button" data-go="restock">💡 Que racheter ?</button><button type="button" data-go="credit">Crédits clients</button><button type="button" data-go="expense">Ajouter une dépense</button><button type="button" data-go="history">Historique des ventes</button><button type="button" id="backup">💾 Télécharger ma sauvegarde</button></section>
+<button type="button" data-go="restock">💡 Que racheter ?</button><button type="button" data-go="credit">Crédits clients</button><button type="button" data-go="expense">Ajouter une dépense</button><button type="button" data-go="history">Historique des ventes</button><button type="button" id="backup">📄 Télécharger mon rapport (PDF)</button></section>
 <section data-tab="expense" hidden><h3>Nouvelle dépense</h3><form id="expForm"><label for="edesc">Motif</label><input id="edesc" required maxlength="100"><label for="eamount">Montant (FCFA)</label><input id="eamount" type="number" min="1" required><button>Enregistrer la dépense</button></form><h3>Dépenses enregistrées</h3><ul id="explist"></ul></section>
     <section data-tab="sale" hidden>
       <h3>Nouvelle vente</h3>
@@ -719,56 +719,85 @@ async function fetchAll(table, columns) {
   }
 }
 
-const cell = v => {
-  let t = String(v ?? '');
-  if (/^[=+\-@]/.test(t)) t = "'" + t;
-  return '"' + t.replace(/"/g, '""') + '"';
-};
+const loadScript = src => new Promise((resolve, reject) => {
+  const tag = document.createElement('script');
+  tag.src = src; tag.onload = resolve;
+  tag.onerror = () => { tag.remove(); reject(new Error('Connexion impossible, réessayez.')); };
+  document.head.append(tag);
+});
 
 $('backup').onclick = async () => {
   $('backup').disabled = true;
   try {
-    const [products, stock, sales, items, expenses, customers] = await Promise.all([
+    if (!window.jspdf) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    if (!window.jspdf.jsPDF.API.autoTable) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+    const [products, stock, sales, items, payments, expenses, customers] = await Promise.all([
       fetchAll('products', 'id,name,purchase_price,sale_price,is_active'),
       fetchAll('stock_levels', 'product_id,quantity'),
       fetchAll('sales', 'id,created_at,total,amount_paid,status,customer_id'),
-      fetchAll('sale_items', 'sale_id,product_name,quantity,line_total'),
+      fetchAll('sale_items', 'sale_id,product_name,quantity'),
+      fetchAll('payments', 'sale_id,amount,paid_at'),
       fetchAll('expenses', 'expense_date,description,amount'),
       fetchAll('customers', 'id,name')
     ]);
-    const client = id => customers.find(c => c.id === id)?.name || '';
-    const status = { paid: 'payée', partially_paid: 'crédit', confirmed: 'crédit', cancelled: 'annulée' };
-    const lines = [
-      ['PRODUITS'], ['Nom', 'Prix achat', 'Prix vente', 'Stock', 'Actif'],
-      ...products.map(p => [p.name, p.purchase_price, p.sale_price,
-        stock.filter(l => l.product_id === p.id).reduce((t, l) => t + Number(l.quantity), 0), p.is_active ? 'oui' : 'non']),
-      [], ['VENTES'], ['Date', 'Articles', 'Total', 'Payé', 'État', 'Client'],
-      ...sales.sort((a, b) => a.created_at.localeCompare(b.created_at)).map(v => [new Date(v.created_at).toLocaleString('fr-FR'),
-        items.filter(i => i.sale_id === v.id).map(i => Number(i.quantity) + ' × ' + i.product_name).join(', '),
-        v.total, v.amount_paid, status[v.status] || v.status, client(v.customer_id)]),
-      [], ['DÉPENSES'], ['Date', 'Motif', 'Montant'],
-      ...expenses.map(x => [x.expense_date, x.description, x.amount])
-    ];
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob(['\ufeff' + lines.map(l => l.map(cell).join(';')).join('\r\n')], { type: 'text/csv' }));
-    link.download = 'kod-business-' + new Date().toLocaleDateString('sv-SE') + '.csv';
-    link.click();
+    const clean = t => String(t).replace(/[\u202f\u00a0]/g, ' ').replace(/[^\x20-\x7e\xa0-\xff\n’]/g, '');
+    const f = n => clean(money(n)) + ' F';
+    const day = d => new Date(d).toLocaleDateString('fr-FR');
+    const sum = (list, key) => list.reduce((t, x) => t + Number(x[key]), 0);
+    const active = list => list.filter(v => v.status !== 'cancelled');
+    const doc = new window.jspdf.jsPDF();
+    const navy = [3, 36, 103];
+    let y = 46;
+    doc.setFillColor(...navy).rect(0, 0, 210, 32, 'F');
+    doc.setTextColor(255).setFontSize(20).text('KOD BUSINESS', 14, 15);
+    doc.setFontSize(10).text(clean('Rapport de ' + $('orgName').textContent + ' - ' + day(Date.now())), 14, 24);
+    const section = (title, note) => {
+      if (y > 250) { doc.addPage(); y = 20; }
+      doc.setTextColor(...navy).setFontSize(13).text(clean(title), 14, y);
+      if (note) doc.setFontSize(9).setTextColor(90).text(clean(note), 14, y + 5);
+      y += note ? 8 : 3;
+    };
+    const table = (head, body, color = navy) => {
+      doc.autoTable({ startY: y, head: [head], body: body.map(r => r.map(clean)), theme: 'grid',
+        headStyles: { fillColor: color }, styles: { fontSize: 9 }, margin: { left: 14, right: 14 } });
+      y = doc.lastAutoTable.finalY + 12;
+    };
+    const sold = active(sales);
+    section('Résumé');
+    table(['Total vendu', 'Total encaissé', 'Reste à récupérer'],
+      [[f(sum(sold, 'total')), f(sum(sold, 'amount_paid')), f(sum(sold, 'total') - sum(sold, 'amount_paid'))]]);
+    const groups = [...customers.sort((a, b) => a.name.localeCompare(b.name)), { id: null, name: 'Clients de passage' }];
+    for (const c of groups) {
+      const list = sales.filter(v => v.customer_id === c.id).sort((a, b) => a.created_at.localeCompare(b.created_at));
+      if (!list.length) continue;
+      const ok = active(list);
+      section(c.name, 'Achats : ' + f(sum(ok, 'total')) + '   Payé : ' + f(sum(ok, 'amount_paid')) + '   Reste : ' + f(sum(ok, 'total') - sum(ok, 'amount_paid')));
+      table(['Date', 'Articles', 'Total', 'Versements reçus', 'Reste'], list.map(v => [
+        day(v.created_at),
+        items.filter(i => i.sale_id === v.id).map(i => Number(i.quantity) + ' × ' + i.product_name).join('\n'),
+        f(v.total),
+        payments.filter(p => p.sale_id === v.id).sort((a, b) => a.paid_at.localeCompare(b.paid_at))
+          .map(p => day(p.paid_at) + ' : ' + f(p.amount)).join('\n') || 'Aucun',
+        v.status === 'cancelled' ? 'Annulée' : v.total - v.amount_paid > 0 ? f(v.total - v.amount_paid) : 'Payé'
+      ]));
+    }
+    section('Produits');
+    table(['Produit', 'Prix achat', 'Prix vente', 'Stock'], products.filter(p => p.is_active).map(p => [p.name, f(p.purchase_price), f(p.sale_price),
+      String(sum(stock.filter(l => l.product_id === p.id), 'quantity'))]));
+    if (expenses.length) {
+      section('Dépenses (total : ' + f(sum(expenses, 'amount')) + ')');
+      table(['Date', 'Motif', 'Montant'], expenses.map(x => [day(x.expense_date), x.description, f(x.amount)]));
+    }
+    const pages = doc.getNumberOfPages();
+    for (let i = 1; i <= pages; i++) {
+      doc.setPage(i).setFontSize(8).setTextColor(130).text('Page ' + i + ' / ' + pages, 196, 290, { align: 'right' });
+    }
+    doc.save('kod-business-' + new Date().toLocaleDateString('sv-SE') + '.pdf');
   } catch (error) {
     alert('Erreur : ' + error.message);
   }
   $('backup').disabled = false;
 };
-
-let payNumber = '';
-document.querySelectorAll('[data-pay]').forEach(button => button.onclick = async () => {
-  const code = '*144*2*1*' + payNumber + '*' + button.dataset.pay + '#';
-  if (/iPhone|iPad/.test(navigator.userAgent)) {
-    try { await navigator.clipboard.writeText(code); } catch (e) {}
-    alert('Code : ' + code + '\nIl est copié. Ouvrez Téléphone, Clavier, restez appuyé en haut pour coller, puis appelez.');
-  } else {
-    location.href = 'tel:' + encodeURIComponent(code);
-  }
-});
 
 $('logout').onclick = async () => { await db.auth.signOut(); show(); };
 show();
