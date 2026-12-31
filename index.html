@@ -652,12 +652,58 @@ document.querySelectorAll('[data-go]').forEach(button => button.onclick = () => 
 });
 
 async function loadRecent() {
+  loadPdf().catch(() => {});
   const { data, error } = await db.from('sales')
-    .select('id,total,amount_paid,status,created_at,sale_items!sale_items_sale_id_fkey(product_name,quantity)')
+    .select('id,total,amount_paid,status,created_at,customers!sales_customer_id_fkey(name),sale_items!sale_items_sale_id_fkey(product_name,quantity,unit_price,line_total)')
     .eq('organization_id', orgId).order('created_at', { ascending: false }).limit(10);
   if (error) return say('Erreur : ' + error.message);
   $('recent').replaceChildren(...data.map(sale));
   if (!data.length) $('recent').textContent = 'Aucune vente.';
+}
+
+async function loadPdf() {
+  if (!window.jspdf) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  if (!window.jspdf.jsPDF.API.autoTable) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+}
+
+function sendReceipt(v) {
+  if (!window.jspdf?.jsPDF.API.autoTable) {
+    loadPdf().catch(e => alert(e.message));
+    return alert('Préparation du reçu… Touchez à nouveau dans quelques secondes.');
+  }
+  const clean = t => String(t).replace(/[\u202f\u00a0]/g, ' ').replace(/[^\x20-\x7e\xa0-\xff’]/g, '');
+  const f = n => clean(money(n)) + ' FCFA';
+  const rest = Math.round((v.total - v.amount_paid) * 100) / 100;
+  const number = v.id.slice(0, 8).toUpperCase();
+  const shop = clean($('orgName').textContent);
+  const navy = [3, 36, 103];
+  const doc = new window.jspdf.jsPDF({ format: 'a5' });
+  doc.setFillColor(...navy).rect(0, 0, 148, 30, 'F');
+  doc.setTextColor(255).setFontSize(18).text(shop, 10, 14);
+  doc.setFontSize(9).text('Reçu de vente', 10, 22);
+  doc.setFontSize(10).text('N° ' + number, 138, 14, { align: 'right' });
+  doc.text(new Date(v.created_at).toLocaleDateString('fr-FR'), 138, 22, { align: 'right' });
+  doc.setTextColor(100).setFontSize(9).text('CLIENT', 10, 40);
+  doc.setTextColor(...navy).setFontSize(13).text(clean(v.customers?.name || 'Client de passage'), 10, 47);
+  doc.autoTable({ startY: 54, margin: { left: 10, right: 10 }, theme: 'striped', headStyles: { fillColor: navy },
+    head: [['Article', 'Qté', 'Prix unitaire', 'Montant']],
+    body: v.sale_items.map(i => [clean(i.product_name), String(Number(i.quantity)), f(i.unit_price), f(i.line_total)]),
+    columnStyles: { 1: { halign: 'center' }, 2: { halign: 'right' }, 3: { halign: 'right' } } });
+  let y = doc.lastAutoTable.finalY + 10;
+  if (y > 165) { doc.addPage(); y = 20; }
+  for (const [label, value] of [['Total', v.total], ['Montant payé', v.amount_paid], ['Reste à payer', rest]]) {
+    doc.setTextColor(...navy).setFontSize(11).text(label, 70, y);
+    doc.text(f(value), 138, y, { align: 'right' });
+    y += 8;
+  }
+  doc.setDrawColor(...(rest > 0 ? [200, 90, 0] : [12, 140, 80])).setLineWidth(1).roundedRect(10, y - 24, 46, 14, 2, 2);
+  doc.setTextColor(...(rest > 0 ? [200, 90, 0] : [12, 140, 80])).setFontSize(12)
+    .text(rest > 0 ? 'À SOLDER' : 'PAYÉ', 33, y - 15, { align: 'center' });
+  doc.setTextColor(100).setFontSize(9).text('Merci pour votre confiance !', 74, y + 12, { align: 'center' });
+  const file = new File([doc.output('blob')], 'recu-' + number + '.pdf', { type: 'application/pdf' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') alert('Erreur : ' + e.message); });
+  } else doc.save(file.name);
 }
 
 function sale(v) {
@@ -678,12 +724,11 @@ function sale(v) {
     alert('Vente annulée.');
     loadProducts();
   };
-  li.append(waButton('Envoyer le reçu', 'Reçu - ' + $('orgName').textContent + '\n'
-    + new Date(v.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) + '\n'
-    + v.sale_items.map(i => Number(i.quantity) + ' × ' + i.product_name).join('\n')
-    + '\nTotal : ' + money(v.total) + ' FCFA\nPayé : ' + money(v.amount_paid) + ' FCFA\n'
-    + (Number(v.total) > Number(v.amount_paid) ? 'Reste à payer : ' + money(Math.round((v.total - v.amount_paid) * 100) / 100) + ' FCFA' : 'Entièrement payé')
-    + '\nMerci de votre achat !'), button);
+  const receipt = document.createElement('button');
+  receipt.type = 'button'; receipt.textContent = '🧾 Envoyer le reçu (PDF)';
+  receipt.style.cssText = 'background:#128c4b;margin-top:8px';
+  receipt.onclick = () => sendReceipt(v);
+  li.append(receipt, button);
   button.style.marginTop = '8px';
   return li;
 }
