@@ -128,7 +128,7 @@ nav svg{display:block;margin:0 auto 3px}
 <form id="buyForm"><label for="budget">Argent disponible (FCFA)</label><input id="budget" type="number" min="1" required><button>Me conseiller</button></form>
 <p style="font-size:13px">Conseil basé sur vos ventes des 30 derniers jours. À vous de vérifier avant d’acheter.</p><ul id="advice"></ul></section>
 <section data-tab="more" hidden><h3>Plus</h3><p>Crédits à récupérer : <strong id="dDebt">0</strong> FCFA</p>
-<button type="button" data-go="restock">💡 Que racheter ?</button><button type="button" data-go="credit">Crédits clients</button><button type="button" data-go="expense">Ajouter une dépense</button><button type="button" data-go="history">Historique des ventes</button><button type="button" id="backup">📄 Télécharger mon rapport (PDF)</button></section>
+<button type="button" data-go="restock">💡 Que racheter ?</button><button type="button" data-go="credit">Crédits clients</button><button type="button" data-go="expense">Ajouter une dépense</button><button type="button" data-go="history">Historique des ventes</button><button type="button" id="backup">📄 Préparer mon rapport (PDF)</button><button type="button" id="sharePdf" style="background:#0ca85c" hidden>📤 Enregistrer ou envoyer le PDF</button></section>
 <section data-tab="expense" hidden><h3>Nouvelle dépense</h3><form id="expForm"><label for="edesc">Motif</label><input id="edesc" required maxlength="100"><label for="eamount">Montant (FCFA)</label><input id="eamount" type="number" min="1" required><button>Enregistrer la dépense</button></form><h3>Dépenses enregistrées</h3><ul id="explist"></ul></section>
     <section data-tab="sale" hidden>
       <h3>Nouvelle vente</h3>
@@ -188,6 +188,7 @@ async function show() {
   $('shop').hidden = true;
   $('bell').hidden = $('burger').hidden = true;
   $('list').replaceChildren();
+  $('sharePdf').hidden = true;
   $('advice').replaceChildren();
   cart = []; $('cart').replaceChildren();
   $('debts').replaceChildren();
@@ -792,7 +793,14 @@ $('backup').onclick = async () => {
     for (let i = 1; i <= pages; i++) {
       doc.setPage(i).setFontSize(8).setTextColor(130).text('Page ' + i + ' / ' + pages, 196, 290, { align: 'right' });
     }
-    doc.save('kod-business-' + new Date().toLocaleDateString('sv-SE') + '.pdf');
+    const name = 'kod-business-' + new Date().toLocaleDateString('sv-SE') + '.pdf';
+    const file = new File([doc.output('blob')], name, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      $('sharePdf').hidden = false;
+      $('sharePdf').onclick = () => navigator.share({ files: [file] })
+        .catch(e => { if (e.name !== 'AbortError') alert('Erreur : ' + e.message); });
+      alert('Rapport prêt. Touchez « Enregistrer ou envoyer le PDF ».');
+    } else doc.save(name);
   } catch (error) {
     alert('Erreur : ' + error.message);
   }
