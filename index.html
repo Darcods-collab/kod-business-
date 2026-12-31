@@ -687,13 +687,17 @@ $('shopLogo').onchange = () => {
   if (!file) return;
   const image = new Image();
   image.onload = () => {
-    const scale = Math.min(1, 320 / Math.max(image.width, image.height));
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round(image.width * scale); canvas.height = Math.round(image.height * scale);
-    const c = canvas.getContext('2d');
-    c.fillStyle = '#fff'; c.fillRect(0, 0, canvas.width, canvas.height);
-    c.drawImage(image, 0, 0, canvas.width, canvas.height);
-    newLogo = canvas.toDataURL('image/jpeg', 0.85);
+    let size = 240;
+    do {
+      const scale = Math.min(1, size / Math.max(image.width, image.height));
+      canvas.width = Math.round(image.width * scale); canvas.height = Math.round(image.height * scale);
+      const c = canvas.getContext('2d');
+      c.fillStyle = '#fff'; c.fillRect(0, 0, canvas.width, canvas.height);
+      c.drawImage(image, 0, 0, canvas.width, canvas.height);
+      newLogo = canvas.toDataURL('image/png');
+      size -= 30;
+    } while (newLogo.length > 290000 && size >= 60);
     $('shopPreview').src = newLogo; $('shopPreview').hidden = false;
     URL.revokeObjectURL(image.src);
   };
@@ -731,7 +735,7 @@ function sendReceipt(v) {
   if (shopInfo.logo) {
     const size = doc.getImageProperties(shopInfo.logo);
     const scale = Math.min(26 / size.width, 22 / size.height);
-    doc.addImage(shopInfo.logo, 'JPEG', 10, 7, size.width * scale, size.height * scale);
+    doc.addImage(shopInfo.logo, 'PNG', 10, 7, size.width * scale, size.height * scale);
     x = 14 + size.width * scale;
   }
   doc.setTextColor(...navy).setFont('helvetica', 'bold').setFontSize(14).text(doc.splitTextToSize(shop, 100 - x), x, 12);
