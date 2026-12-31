@@ -104,6 +104,7 @@ nav svg{display:block;margin:0 auto 3px}
   <button type="button" class="alt" style="margin-top:8px" onclick="document.getElementById('logout').click()">Se déconnecter</button>
 </section>
 
+<p id="net" style="font-weight:700;color:#a35200"></p>
 <section id="home" hidden>
   <p id="subNote"></p>
   <p id="who"></p>
@@ -179,10 +180,59 @@ const say = text => $('msg').textContent = text;
 let recovery = location.hash.includes('type=recovery');
 const db = window.supabase.createClient(
   'https://qelmrlqfbdjluwdbpmou.supabase.co',
-  'sb_publishable_YxMkghK0ufFlWKrTW5C3rQ_AyRTIJis');
+  'sb_publishable_YxMkghK0ufFlWKrTW5C3rQ_AyRTIJis', { global: { fetch: offlineFetch } });
+
+// Garde une copie des lectures pour les afficher sans Internet
+async function offlineFetch(url, options = {}) {
+  const method = options.method || 'GET';
+  const read = String(url).includes('/rest/v1/') && (method === 'GET' || String(url).endsWith('/rpc/my_subscription'));
+  const key = 'kc:' + method + url;
+  try {
+    const res = await fetch(url, options);
+    if (read && res.ok) {
+      const body = await res.clone().text();
+      try { localStorage.setItem(key, body); } catch (e) {}
+    }
+    return res;
+  } catch (error) {
+    const saved = read && localStorage.getItem(key);
+    if (saved) return new Response(saved, { headers: { 'Content-Type': 'application/json' } });
+    throw error;
+  }
+}
+
+const pending = () => JSON.parse(localStorage.getItem('pending') || '[]');
+const savePending = list => { localStorage.setItem('pending', JSON.stringify(list)); netNote(); };
+const isNetwork = error => /fetch|load failed|network|abort/i.test(error.message);
+
+function netNote() {
+  const n = pending().length;
+  $('net').textContent = (navigator.onLine ? '' : '📴 Sans Internet : dernières données connues. ')
+    + (n ? n + ' vente(s) à envoyer.' : '');
+}
+
+let sending = false;
+async function sendPending() {
+  if (sending || !navigator.onLine) return;
+  sending = true;
+  let sent = 0;
+  for (const sale of pending()) {
+    const { error } = await db.rpc('record_cart_once', sale);
+    if (error && isNetwork(error)) break;
+    if (error && !confirm('Vente hors ligne refusée : ' + error.message + '\nOK pour l’abandonner, Annuler pour la garder.')) continue;
+    if (!error) sent++;
+    savePending(pending().filter(x => x.p_id !== sale.p_id));
+  }
+  sending = false;
+  netNote();
+  if (sent && orgId) { alert(sent + ' vente(s) envoyée(s).'); loadProducts(); }
+}
+addEventListener('online', () => { netNote(); sendPending(); });
+addEventListener('offline', netNote);
 
 async function show() {
-  const { data: { session } } = await db.auth.getSession();
+  let { data: { session } } = await db.auth.getSession();
+  if (!session && !navigator.onLine) session = JSON.parse(localStorage.getItem('sb-qelmrlqfbdjluwdbpmou-auth-token') || 'null');
   const resetting = recovery && !!session;
   $('reset').hidden = !resetting;
   $('auth').hidden = !!session;
@@ -511,16 +561,23 @@ $('saleForm').onsubmit = async e => {
   e.preventDefault();
   const button = e.submitter;
   button.disabled = true;
-  const { error } = await db.rpc('record_cart', {
-    p_items: cart.length ? cart : [current()], p_store: storeId,
-    p_paid: Number($('paid').value), p_method: $('method').value, p_customer: $('client').value
-  });
+  const sale = {
+    p_id: crypto.randomUUID(), p_items: cart.length ? [...cart] : [current()], p_store: storeId,
+    p_paid: Number($('paid').value), p_method: $('method').value, p_customer: $('client').value.trim()
+  };
+  const offline = !navigator.onLine;
+  const { error } = offline ? { error: new Error('network') } : await db.rpc('record_cart_once', sale);
   button.disabled = false;
-  if (error) return alert('Erreur : ' + error.message);
+  if (error && !isNetwork(error)) return alert('Erreur : ' + error.message);
+  if (error) {
+    const total = sale.p_items.reduce((t, x) => t + lineTotal(x), 0);
+    if (sale.p_paid > total || (sale.p_paid < total && !sale.p_customer)) return alert('Vérifiez le montant payé et le nom du client.');
+    savePending([...pending(), sale]);
+  }
   cart = []; $('sqty').value = 1; $('client').value = '';
   drawCart();
-  alert('Vente enregistrée.');
-  loadProducts();
+  alert(error ? 'Vente gardée sur ce téléphone. Elle sera envoyée au retour d’Internet.' : 'Vente enregistrée.');
+  if (!error) loadProducts();
 };
 
 async function loadDebts() {
@@ -914,8 +971,14 @@ $('backup').onclick = async () => {
   $('backup').disabled = false;
 };
 
-$('logout').onclick = async () => { await db.auth.signOut(); show(); };
-show();
+$('logout').onclick = async () => {
+  if (pending().length) return alert('Des ventes attendent d’être envoyées. Connectez-vous à Internet avant de vous déconnecter.');
+  await db.auth.signOut();
+  Object.keys(localStorage).filter(k => k.startsWith('kc:')).forEach(k => localStorage.removeItem(k));
+  show();
+};
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+show().then(() => { netNote(); sendPending(); });
 </script>
 </body>
 </html>
