@@ -127,8 +127,15 @@ nav svg{display:block;margin:0 auto 3px}
 <section data-tab="restock" hidden><h3>💡 Que racheter ?</h3>
 <form id="buyForm"><label for="budget">Argent disponible (FCFA)</label><input id="budget" type="number" min="1" required><button>Me conseiller</button></form>
 <p style="font-size:13px">Conseil basé sur vos ventes des 30 derniers jours. À vous de vérifier avant d’acheter.</p><ul id="advice"></ul></section>
+<section data-tab="shopinfo" hidden><h3>Mon entreprise</h3><form id="shopForm">
+<label for="shopName">Nom de l’entreprise</label><input id="shopName" required maxlength="60">
+<label for="shopPhone">Téléphone</label><input id="shopPhone" type="tel" maxlength="30">
+<label for="shopAddress">Adresse</label><input id="shopAddress" maxlength="80">
+<label for="shopLogo">Logo</label><input id="shopLogo" type="file" accept="image/*">
+<img id="shopPreview" alt="Logo" style="max-width:120px;max-height:120px;display:block;margin-bottom:14px" hidden>
+<button>Enregistrer</button></form></section>
 <section data-tab="more" hidden><h3>Plus</h3><p>Crédits à récupérer : <strong id="dDebt">0</strong> FCFA</p>
-<button type="button" data-go="restock">💡 Que racheter ?</button><button type="button" data-go="credit">Crédits clients</button><button type="button" data-go="expense">Ajouter une dépense</button><button type="button" data-go="history">Historique des ventes</button><button type="button" id="backup">📄 Préparer mon rapport (PDF)</button><button type="button" id="sharePdf" style="background:#0ca85c" hidden>📤 Enregistrer ou envoyer le PDF</button></section>
+<button type="button" data-go="shopinfo">🏪 Mon entreprise (nom, logo)</button><button type="button" data-go="restock">💡 Que racheter ?</button><button type="button" data-go="credit">Crédits clients</button><button type="button" data-go="expense">Ajouter une dépense</button><button type="button" data-go="history">Historique des ventes</button><button type="button" id="backup">📄 Préparer mon rapport (PDF)</button><button type="button" id="sharePdf" style="background:#0ca85c" hidden>📤 Enregistrer ou envoyer le PDF</button></section>
 <section data-tab="expense" hidden><h3>Nouvelle dépense</h3><form id="expForm"><label for="edesc">Motif</label><input id="edesc" required maxlength="100"><label for="eamount">Montant (FCFA)</label><input id="eamount" type="number" min="1" required><button>Enregistrer la dépense</button></form><h3>Dépenses enregistrées</h3><ul id="explist"></ul></section>
     <section data-tab="sale" hidden>
       <h3>Nouvelle vente</h3>
@@ -210,11 +217,17 @@ async function show() {
       ? '⚠️ Votre accès expire dans ' + days + ' jour(s). Payez au ' + plan.payment_number + ' (' + plan.company + ').'
       : '';
   }
-  const { data, error } = await db.from('organizations').select('id,name');
+  const { data, error } = await db.from('organizations').select('*');
   if (error) return say('Erreur : ' + error.message);
   say('');
   if (!data.length) return $('orgForm').hidden = false;
   orgId = data[0].id;
+  shopInfo = data[0];
+  $('shopName').value = shopInfo.name;
+  $('shopPhone').value = shopInfo.phone || '';
+  $('shopAddress').value = shopInfo.address || '';
+  $('shopPreview').src = shopInfo.logo || '';
+  $('shopPreview').hidden = !shopInfo.logo;
   $('orgName').textContent = data[0].name;
   $('shop').hidden = false;
   $('bell').hidden = $('burger').hidden = false;
@@ -666,6 +679,42 @@ async function loadPdf() {
   if (!window.jspdf.jsPDF.API.autoTable) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
 }
 
+let shopInfo = {};
+let newLogo = null;
+
+$('shopLogo').onchange = () => {
+  const file = $('shopLogo').files[0];
+  if (!file) return;
+  const image = new Image();
+  image.onload = () => {
+    const scale = Math.min(1, 320 / Math.max(image.width, image.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(image.width * scale); canvas.height = Math.round(image.height * scale);
+    const c = canvas.getContext('2d');
+    c.fillStyle = '#fff'; c.fillRect(0, 0, canvas.width, canvas.height);
+    c.drawImage(image, 0, 0, canvas.width, canvas.height);
+    newLogo = canvas.toDataURL('image/jpeg', 0.85);
+    $('shopPreview').src = newLogo; $('shopPreview').hidden = false;
+    URL.revokeObjectURL(image.src);
+  };
+  image.onerror = () => alert('Image illisible.');
+  image.src = URL.createObjectURL(file);
+};
+
+$('shopForm').onsubmit = async e => {
+  e.preventDefault();
+  const button = e.submitter;
+  button.disabled = true;
+  const values = { name: $('shopName').value.trim(), phone: $('shopPhone').value.trim(), address: $('shopAddress').value.trim() };
+  const { error } = await db.rpc('update_shop', { p_org: orgId, p_name: values.name, p_phone: values.phone, p_address: values.address, p_logo: newLogo });
+  button.disabled = false;
+  if (error) return alert('Erreur : ' + error.message);
+  Object.assign(shopInfo, values, newLogo ? { logo: newLogo } : {});
+  newLogo = null;
+  $('orgName').textContent = values.name;
+  alert('Entreprise enregistrée.');
+};
+
 function sendReceipt(v) {
   if (!window.jspdf?.jsPDF.API.autoTable) {
     loadPdf().catch(e => alert(e.message));
@@ -678,11 +727,20 @@ function sendReceipt(v) {
   const shop = clean($('orgName').textContent);
   const navy = [3, 36, 103];
   const doc = new window.jspdf.jsPDF({ format: 'a5' });
-  doc.setFillColor(...navy).rect(0, 0, 148, 30, 'F');
-  doc.setTextColor(255).setFontSize(18).text(shop, 10, 14);
-  doc.setFontSize(9).text('Reçu de vente', 10, 22);
-  doc.setFontSize(10).text('N° ' + number, 138, 14, { align: 'right' });
-  doc.text(new Date(v.created_at).toLocaleDateString('fr-FR'), 138, 22, { align: 'right' });
+  let x = 10;
+  if (shopInfo.logo) {
+    const size = doc.getImageProperties(shopInfo.logo);
+    const scale = Math.min(26 / size.width, 22 / size.height);
+    doc.addImage(shopInfo.logo, 'JPEG', 10, 7, size.width * scale, size.height * scale);
+    x = 14 + size.width * scale;
+  }
+  doc.setTextColor(...navy).setFont('helvetica', 'bold').setFontSize(14).text(doc.splitTextToSize(shop, 100 - x), x, 12);
+  doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(90)
+    .text([shopInfo.phone, shopInfo.address].filter(Boolean).map(clean), x, 24);
+  doc.setTextColor(...navy).setFont('helvetica', 'bold').setFontSize(18).text('REÇU', 138, 13, { align: 'right' });
+  doc.setFont('helvetica', 'normal').setFontSize(9).text('N° ' + number, 138, 20, { align: 'right' });
+  doc.text(new Date(v.created_at).toLocaleDateString('fr-FR'), 138, 25, { align: 'right' });
+  doc.setDrawColor(...navy).setLineWidth(0.8).line(10, 33, 138, 33);
   doc.setTextColor(100).setFontSize(9).text('CLIENT', 10, 40);
   doc.setTextColor(...navy).setFontSize(13).text(clean(v.customers?.name || 'Client de passage'), 10, 47);
   doc.autoTable({ startY: 54, margin: { left: 10, right: 10 }, theme: 'striped', headStyles: { fillColor: navy },
@@ -795,7 +853,7 @@ $('backup').onclick = async () => {
     const navy = [3, 36, 103];
     let y = 46;
     doc.setFillColor(...navy).rect(0, 0, 210, 32, 'F');
-    doc.setTextColor(255).setFontSize(20).text('KOD BUSINESS', 14, 15);
+    doc.setTextColor(255).setFontSize(20).text($('orgName').textContent.replace(/[^\x20-\x7e\xa0-\xff’]/g, ''), 14, 15);
     doc.setFontSize(10).text(clean('Rapport de ' + $('orgName').textContent + ' - ' + day(Date.now())), 14, 24);
     const section = (title, note) => {
       if (y > 250) { doc.addPage(); y = 20; }
