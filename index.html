@@ -2,8 +2,12 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KOD BUSINESS</title>
+<meta name="description" content="Gérez vos ventes, votre stock et vos crédits clients.">
+<meta name="theme-color" content="#032467">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--bg:#f2f5fe;--card:#fff;--text:#0b1f4d;--line:#d5deef;--accent:#0560fd;--navy:#032467}
 *{box-sizing:border-box}
@@ -68,6 +72,51 @@ nav svg{display:block;margin:0 auto 3px}
 .grid button[aria-pressed="true"]{border-color:var(--accent);background:#e6efff}
 .grid .pic{float:none;margin:0 auto 4px}
 .grid span{display:block;font-weight:400}
+/* ===== v2 ===== */
+button,input,select{font-family:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}button:active{opacity:.85}
+:focus-visible{outline:3px solid #7fb0ff;outline-offset:2px}
+.muted{color:#56658a;font-size:13px}.num{font-variant-numeric:tabular-nums}
+button.danger{background:#fff;color:#c62828;border:1px solid #f1c4c4;margin:0}
+button.wa{background:#128c4b}
+.stack>*{margin:0 0 10px}
+#toasts{position:fixed;left:14px;right:14px;top:calc(14px + env(safe-area-inset-top));z-index:9;display:grid;gap:8px;justify-items:center;pointer-events:none}
+.toast{max-width:400px;background:#0b1f4d;color:#fff;padding:12px 16px;border-radius:14px;box-shadow:0 8px 24px #0a246340;font-size:15px;font-weight:600;animation:fade .2s}
+.toast.bad{background:#b3261e}.toast.ok{background:#0b7a43}
+@keyframes fade{from{opacity:0}}
+dialog{border:0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));color:var(--text);background:#fff;width:100%;max-width:460px;max-height:88vh;overflow:auto;margin:auto auto 0;border-radius:22px 22px 0 0;animation:fade .2s}
+dialog::backdrop{background:#0a1a3d80}
+dialog h3{margin:0;font-size:19px}
+.dhead{display:flex;gap:12px;align-items:center;margin-bottom:14px}.dhead h3{flex:1;overflow-wrap:anywhere}
+.dhead button{width:44px;height:44px;padding:0;margin:0;background:#eef2fb;color:var(--text);font-size:22px;border-radius:50%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two button{margin:0}
+.chips{display:flex;gap:8px;overflow:auto;margin:0 0 14px;padding:2px}
+.chips button{width:auto;white-space:nowrap;margin:0;padding:10px 14px;border-radius:20px;font-size:14px;background:#eef2fb;color:var(--text)}
+.chips button[aria-pressed="true"]{background:var(--navy);color:#fff}
+.pill{display:inline-block;border-radius:12px;padding:4px 9px;font-size:12px;font-weight:700;white-space:nowrap;background:#e3f6ea;color:#08663a}
+.pill.warn{background:#fff0d9;color:#8a4b00}.pill.bad{background:#fde6e4;color:#a8201a}.pill.off{background:#e9edf5;color:#47557a}
+.prod{display:flex;align-items:center;gap:12px;width:100%;background:none;color:var(--text);text-align:left;padding:0;margin:0;font-weight:400;border-radius:8px}
+.prod .pic{float:none;margin:0;width:52px;height:52px;font-size:28px;flex:none}.prod>div:nth-child(2){flex:1;min-width:0}.prod strong{display:block;overflow-wrap:anywhere}
+.saleTop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.saleTop strong{white-space:nowrap}
+.saleBtns{display:flex;gap:8px;margin-top:10px}.saleBtns button{margin:0;padding:10px;font-size:14px}
+.grid button{position:relative}.grid button .in{position:absolute;top:-2px;right:-2px;background:var(--accent);color:#fff;border-radius:12px;min-width:24px;padding:3px 6px;font-size:13px;font-weight:700}
+.grid button.out{opacity:.5}
+.line{display:flex;align-items:center;gap:8px}.line>div:first-child{flex:1;min-width:0}.line b{display:block;overflow-wrap:anywhere}
+.step{display:flex;align-items:center;gap:4px}.step button{width:42px;height:42px;margin:0;padding:0;font-size:20px;background:#eef2fb;color:var(--text)}.step input{width:58px;margin:0;padding:10px 4px;text-align:center}
+.totalBox{display:flex;justify-content:space-between;align-items:baseline;background:#eef4ff;border-radius:14px;padding:14px;margin:14px 0;font-weight:600}.totalBox strong{font-size:24px}
+#change{margin:-4px 0 14px;font-weight:700}#change:empty{display:none}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}.kpis div{border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13px}.kpis strong{display:block;font-size:19px;margin-top:4px;white-space:nowrap}.kpis .wide{grid-column:1/-1;background:#eef4ff;border-color:#eef4ff}.kpis .wide strong{font-size:24px}
+.bars{display:flex;align-items:flex-end;gap:2px;height:130px;border-bottom:1px solid var(--line)}
+.bars button{flex:1;min-width:0;height:100%;padding:0;margin:0;background:none;border-radius:0;display:flex;align-items:flex-end;justify-content:center}
+.bars i{display:block;width:100%;max-width:24px;background:var(--accent);border-radius:4px 4px 0 0}.bars button[aria-pressed="false"] i{background:#9dc0fb}
+.axis{display:flex;justify-content:space-between;margin:4px 0 18px}
+.menu button{display:flex;align-items:center;gap:12px;background:none;color:var(--text);text-align:left;margin:0;padding:14px 2px;border-top:1px solid var(--line);border-radius:0;font-weight:600}
+.menu button:first-child{border-top:0}.menu button::after{content:'›';margin-left:auto;font-size:22px;color:#8a97b5}.menu span{font-size:20px}
+#net:empty,#subNote:empty,#msg:empty{display:none}
+#net{background:#fff0d9;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px}
+#subNote{background:#fff0d9;color:#8a4b00;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-weight:600;font-size:14px}
+.pass{position:relative}.pass button{position:absolute;right:4px;top:4px;width:auto;margin:0;padding:10px;background:none;color:var(--accent);font-size:14px}.pass input{padding-right:90px}
+details{margin-bottom:14px}summary{font-weight:600;padding:10px 0;color:var(--accent)}
 </style>
 </head>
 <body>
@@ -75,14 +124,17 @@ nav svg{display:block;margin:0 auto 3px}
 <header><h1><img src="data:image/jpeg;base64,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" alt=""><span>KOD BUSINESS<small>Gérez · Vendez · Réussissez</small></span></h1>
 <button type="button" id="bell" data-go="stock" aria-label="Alertes de stock" hidden><svg viewBox="0 0 24 24"><path d="M6 17V10a6 6 0 0112 0v7l2 1H4zM10 21h4"/></svg><span id="badge"></span></button>
 <button type="button" id="burger" data-go="more" aria-label="Menu" hidden><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></header>
+<div id="toasts" role="status" aria-live="polite"></div>
+<dialog id="sheet"></dialog><dialog id="ask"></dialog>
 <p id="msg" role="status">Chargement…</p>
 
 <section id="auth" hidden>
+  <h2>Bienvenue</h2><p class="muted" style="margin:0 0 16px">Ventes, stock et crédits de votre commerce, même sans Internet.</p>
   <form id="authForm">
     <label for="email">Adresse e-mail</label>
     <input id="email" type="email" autocomplete="email" required>
     <label for="password">Mot de passe (8 caractères minimum)</label>
-    <input id="password" type="password" minlength="8" autocomplete="current-password" required>
+    <div class="pass"><input id="password" type="password" minlength="8" autocomplete="current-password" required><button type="button" id="eye">Afficher</button></div>
     <button value="login">Se connecter</button>
     <button value="signup" class="alt">Créer un compte</button>
     <button type="button" id="forgot" class="alt" style="margin-top:14px">Mot de passe oublié</button>
@@ -104,12 +156,12 @@ nav svg{display:block;margin:0 auto 3px}
   <button type="button" class="offer" data-pay="5000">2 mois<strong>5 000 F</strong>Me réabonner →</button>
   <button type="button" class="offer gold" data-pay="20000"><em>⭐ 10 000 F d’économie</em>1 an<strong>20 000 F</strong>Me réabonner →</button>
   <p id="payInfo"></p>
-  <p style="font-size:13px">Après le paiement, envoyez à ce numéro la référence et l’e-mail de votre compte.</p>
+  
   <button type="button" class="alt" onclick="location.reload()">J’ai payé, vérifier</button>
   <button type="button" class="alt" style="margin-top:8px" onclick="document.getElementById('logout').click()">Se déconnecter</button>
 </section>
 
-<p id="net" style="font-weight:700;color:#a35200"></p>
+<p id="net" role="status"></p>
 <section id="home" hidden>
   <p id="subNote"></p>
   <p id="who"></p>
@@ -121,15 +173,24 @@ nav svg{display:block;margin:0 auto 3px}
   <h2 id="orgName"></h2>
   <div id="shop" hidden>
     <nav><button type="button" data-go="day" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Accueil</button><button type="button" data-go="sale" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h11L21 7H6M9 20h.1M18 20h.1"/></svg>Ventes</button><button type="button" data-go="add" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Produits</button><button type="button" data-go="stock" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 4h6v6H9zM4 13h6v6H4zM14 13h6v6h-6z"/></svg>Stock</button><button type="button" data-go="more" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Plus</button></nav>
-    <div data-tab="day"><h2>👋 Bonjour !</h2><div>Bienvenue dans votre commerce.</div>
-<div class="tiles"><div class="tile" style="background:linear-gradient(135deg,#0074f9,#0063eb)"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h11L21 7H6M9 20h.1M18 20h.1"/></svg><div>Ventes du jour<strong><span id="dSales">0</span> F</strong><em id="dSalesP"></em></div></div><div class="tile" style="background:linear-gradient(135deg,#03bb64,#27c67e)"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><div>Produits en stock<strong><span id="dStock">0</span></strong><em id="dStockP"></em></div></div><div class="tile" style="background:linear-gradient(135deg,#7437e0,#884de5)"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M5 20v-5M12 20V9M19 20V4"/></svg><div>Bénéfice estimé<strong><span id="dProfit">0</span> F</strong><em id="dProfitP"></em></div></div><div class="tile" style="background:linear-gradient(135deg,#d1e6fe,#bbd8fd);color:var(--navy)"><svg viewBox="0 0 24 24"><path d="M4 7h15v13H4zM4 7l11-3v3M15 13h4"/></svg><div>Dépenses<strong><span id="dExp">0</span> F</strong><em id="dExpP"></em></div></div></div>
+    <div data-tab="day"><h2 id="hello">Bonjour 👋</h2><div id="helloShop" class="muted" style="font-size:15px"></div>
+<div class="tiles"><div class="tile" style="background:linear-gradient(135deg,#0074f9,#0063eb)"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h11L21 7H6M9 20h.1M18 20h.1"/></svg><div>Encaissé du jour<strong><span id="dSales">0</span> F</strong><em id="dSalesP"></em></div></div><div class="tile" style="background:linear-gradient(135deg,#03bb64,#27c67e)"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><div>Produits en stock<strong><span id="dStock">0</span></strong><em id="dStockP"></em></div></div><div class="tile" style="background:linear-gradient(135deg,#7437e0,#884de5)"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M5 20v-5M12 20V9M19 20V4"/></svg><div>Bénéfice du jour<strong><span id="dProfit">0</span> F</strong><em id="dProfitP"></em></div></div><div class="tile" style="background:linear-gradient(135deg,#d1e6fe,#bbd8fd);color:var(--navy)"><svg viewBox="0 0 24 24"><path d="M4 7h15v13H4zM4 7l11-3v3M15 13h4"/></svg><div>Dépenses<strong><span id="dExp">0</span> F</strong><em id="dExpP"></em></div></div></div>
 <div class="duo"><section class="quick"><h3>⚡ Actions rapides</h3>
 <button type="button" data-go="sale" style="background:#0142a6"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h11L21 7H6M9 20h.1M18 20h.1"/></svg>Nouvelle vente →</button>
 <button type="button" data-go="add" style="background:linear-gradient(135deg,#03bb64,#27c67e)"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Ajouter un produit →</button>
-<button type="button" data-go="stock" class="alt"><svg viewBox="0 0 24 24"><path d="M9 4h6v6H9zM4 13h6v6H4zM14 13h6v6h-6z"/></svg>Consulter le stock →</button></section>
-<section class="promo"><div><b>Passez à la version<span>Premium !</span></b>Profitez de plus de fonctionnalités pour booster votre activité.</div><img src="data:image/jpeg;base64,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" alt=""><button type="button" onclick="alert('La version Premium arrive bientôt.')">Découvrir →</button></section></div>
+<button type="button" data-go="stock" class="alt"><svg viewBox="0 0 24 24"><path d="M9 4h6v6H9zM4 13h6v6H4zM14 13h6v6h-6z"/></svg>Voir le stock →</button></section>
+<section class="promo"><div><b>Mon<span>abonnement</span></b><p id="planLeft" style="margin:6px 0 0"></p></div><img id="promoPic" alt=""><button type="button" data-go="plan">Prolonger →</button></section></div>
 <section><h3><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg> Dernières activités</h3><ul id="activity"></ul><button type="button" class="alt" data-go="history">Voir tout →</button></section></div>
-<section data-tab="history" hidden><h3>Dernières ventes</h3><p>Encaissé aujourd’hui : <strong id="dCash">0</strong> FCFA</p><ul id="recent"></ul></section>
+<section data-tab="history" hidden><h3>Historique des ventes</h3>
+<div class="chips" id="hChips"><button type="button" data-days="0">Aujourd’hui</button><button type="button" data-days="6">7 jours</button><button type="button" data-days="29">30 jours</button><button type="button" data-days="" aria-pressed="true">Tout</button></div>
+<input id="hfind" type="search" placeholder="🔍 Client ou produit" aria-label="Rechercher une vente">
+<p class="muted">Encaissé aujourd’hui : <strong id="dCash">0</strong> F</p><ul id="recent"></ul><button type="button" id="moreSales" class="alt" hidden>Voir plus de ventes</button></section>
+<section data-tab="stats" hidden><h3>Statistiques</h3>
+<div class="chips" id="sChips"><button type="button" data-p="7" aria-pressed="true">7 jours</button><button type="button" data-p="30">30 jours</button><button type="button" data-p="m">Ce mois</button></div><div id="stats"></div></section>
+<section data-tab="plan" hidden><h3>Mon abonnement</h3><p id="planInfo"></p>
+<button type="button" class="offer" data-pay="5000">2 mois<strong>5 000 F</strong>Choisir →</button>
+<button type="button" class="offer gold" style="animation:none" data-pay="20000"><em>⭐ 10 000 F d’économie</em>1 an<strong>20 000 F</strong>Choisir →</button>
+<p class="muted">Le temps acheté s’ajoute à celui qui vous reste.</p></section>
 <section data-tab="restock" hidden><h3>💡 Que racheter ?</h3>
 <form id="buyForm"><label for="budget">Argent disponible (FCFA)</label><input id="budget" type="number" min="1" required><button>Me conseiller</button></form>
 <p style="font-size:13px">Conseil basé sur vos ventes des 30 derniers jours. À vous de vérifier avant d’acheter.</p><ul id="advice"></ul></section>
@@ -140,22 +201,31 @@ nav svg{display:block;margin:0 auto 3px}
 <label for="shopLogo">Logo</label><input id="shopLogo" type="file" accept="image/*">
 <img id="shopPreview" alt="Logo" style="max-width:120px;max-height:120px;display:block;margin-bottom:14px" hidden>
 <button>Enregistrer</button></form></section>
-<section data-tab="more" hidden><h3>Plus</h3><p>Crédits à récupérer : <strong id="dDebt">0</strong> FCFA</p>
-<button type="button" data-go="shopinfo">🏪 Mon entreprise (nom, logo)</button><button type="button" data-go="restock">💡 Que racheter ?</button><button type="button" data-go="credit">Crédits clients</button><button type="button" data-go="expense">Ajouter une dépense</button><button type="button" data-go="history">Historique des ventes</button><button type="button" id="backup">📄 Préparer mon rapport (PDF)</button><button type="button" id="sharePdf" style="background:#0ca85c" hidden>📤 Enregistrer ou envoyer le PDF</button></section>
-<section data-tab="expense" hidden><h3>Nouvelle dépense</h3><form id="expForm"><label for="edesc">Motif</label><input id="edesc" required maxlength="100"><label for="eamount">Montant (FCFA)</label><input id="eamount" type="number" min="1" required><button>Enregistrer la dépense</button></form><h3>Dépenses enregistrées</h3><ul id="explist"></ul></section>
+<section data-tab="more" hidden><h3>Plus</h3><p>Crédits à récupérer : <strong id="dDebt">0</strong> FCFA</p><div class="menu">
+<button type="button" data-go="stats"><span>📊</span>Statistiques</button>
+<button type="button" data-go="history"><span>🧾</span>Historique des ventes</button>
+<button type="button" data-go="credit"><span>🤝</span>Crédits clients</button>
+<button type="button" data-go="expense"><span>💸</span>Dépenses</button>
+<button type="button" data-go="restock"><span>💡</span>Que racheter ?</button>
+<button type="button" id="backup"><span>📄</span>Préparer mon rapport (PDF)</button>
+<button type="button" data-go="shopinfo"><span>🏪</span>Mon entreprise (nom, logo)</button>
+<button type="button" data-go="plan"><span>⭐</span>Mon abonnement</button>
+<button type="button" id="install" hidden><span>📲</span>Installer l’application</button></div>
+<button type="button" id="sharePdf" style="background:#0ca85c;margin-top:12px" hidden>📤 Enregistrer ou envoyer le PDF</button><p id="account" class="muted" style="margin-bottom:0"></p></section>
+<section data-tab="expense" hidden><h3>Nouvelle dépense</h3><form id="expForm"><label for="ecat">Catégorie</label><select id="ecat"><option>Divers</option><option>Loyer</option><option>Transport</option><option>Électricité et eau</option><option>Salaires</option><option>Téléphone et Internet</option><option>Impôts et taxes</option></select><label for="edesc">Motif</label><input id="edesc" required maxlength="100"><label for="eamount">Montant (FCFA)</label><input id="eamount" type="number" min="1" required><button>Enregistrer la dépense</button></form><h3>Dépenses enregistrées</h3><ul id="explist"></ul></section>
     <section data-tab="sale" hidden>
       <h3>Nouvelle vente</h3>
       <form id="saleForm">
-        <input id="sfind" type="search" placeholder="🔍 Rechercher un produit" aria-label="Rechercher un produit à vendre"><div id="grid" class="grid"></div><label for="sprod" hidden>Produit</label><select id="sprod" hidden></select>
-        <label for="sqty">Quantité</label><input id="sqty" type="number" min="0.001" step="any" value="1" required>
-        <button type="button" id="addCart" class="alt" style="margin-bottom:14px">➕ Ajouter au panier (plusieurs articles)</button>
+        <input id="sfind" type="search" placeholder="🔍 Rechercher un produit" aria-label="Rechercher un produit à vendre">
+        <p class="muted" style="margin:0 0 8px">Touchez un produit pour l’ajouter.</p><div id="grid" class="grid"></div>
         <ul id="cart"></ul>
-        <p>Total : <strong id="total">0</strong> FCFA</p>
-        <label for="paid">Montant payé (FCFA)</label><input id="paid" type="number" min="0" step="any" required>
+        <div class="totalBox"><span>Total</span><span><strong id="total" class="num">0</strong> FCFA</span></div>
         <label for="method">Moyen de paiement</label>
         <select id="method"><option value="cash">Espèces</option><option value="mobile_money">Mobile money</option></select>
-        <label for="client">Nom du client (obligatoire si crédit)</label><input id="client" maxlength="100">
-        <button>Enregistrer la vente</button>
+        <label for="paid">Argent reçu (FCFA)</label><input id="paid" type="number" min="0" step="any" inputmode="decimal" required>
+        <p id="change" role="status"></p>
+        <label for="client">Nom du client (obligatoire si crédit)</label><input id="client" maxlength="100" list="clients" autocomplete="off"><datalist id="clients"></datalist>
+        <button id="sell1">Enregistrer la vente</button>
       </form>
     </section>
     <section data-tab="credit" hidden><h3>Crédits à encaisser</h3><ul id="debts"></ul></section>
@@ -165,15 +235,16 @@ nav svg{display:block;margin:0 auto 3px}
         <label for="pname">Nom du produit</label><input id="pname" required maxlength="100">
         <label for="buy">Prix d’achat (FCFA)</label><input id="buy" type="number" min="0" inputmode="numeric" required>
         <label for="sell">Prix de vente (FCFA)</label><input id="sell" type="number" min="0" inputmode="numeric" required>
+        <p id="margin" class="muted" style="margin:-4px 0 14px"></p>
         <label for="qty">Quantité en stock</label><input id="qty" type="number" min="0" step="any" required>
         <label for="low">Alerte si le stock descend à</label><input id="low" type="number" min="0" step="any" value="5" required>
-        <label for="sname">Nom du fournisseur (facultatif)</label><input id="sname" maxlength="100">
-        <label for="sphone">Numéro du fournisseur (facultatif)</label><input id="sphone" type="tel" maxlength="20">
-        <label for="pphoto">Photo du produit (facultatif)</label><input id="pphoto" type="file" accept="image/*">
+        <details><summary>Photo et fournisseur (facultatif)</summary><label for="sname">Nom du fournisseur</label><input id="sname" maxlength="100">
+        <label for="sphone">Numéro du fournisseur</label><input id="sphone" type="tel" maxlength="20">
+        <label for="pphoto">Photo du produit</label><input id="pphoto" type="file" accept="image/*"></details>
         <button>Ajouter le produit</button>
       </form>
     </section>
-    <section data-tab="stock" hidden><h3>Mes produits</h3><input id="lfind" type="search" placeholder="🔍 Rechercher un produit" aria-label="Rechercher dans le stock"><ul id="list"></ul></section>
+    <section data-tab="stock" hidden><h3>Mes produits</h3><p class="muted">Valeur du stock au prix d’achat : <strong id="stockValue">0</strong> F</p><div class="chips" id="lChips"><button type="button" data-f="" aria-pressed="true">Tous</button><button type="button" data-f="low">À racheter</button></div><input id="lfind" type="search" placeholder="🔍 Rechercher un produit" aria-label="Rechercher dans le stock"><ul id="list"></ul></section>
   </div>
   <button id="logout" class="alt">Se déconnecter</button>
 </section>
@@ -182,7 +253,71 @@ nav svg{display:block;margin:0 auto 3px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const say = text => $('msg').textContent = text;
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+
+function toast(text, kind = '') {
+  const note = el('div', { className: 'toast ' + kind, textContent: text });
+  // Un message doit rester visible au-dessus d’une fenêtre ouverte
+  (document.querySelector('dialog[open]') || document.body).append($('toasts'));
+  $('toasts').append(note);
+  setTimeout(() => note.remove(), Math.max(3000, text.length * 65));
+}
+// Avant connexion : texte fixe. Dans l’application : message flottant.
+const say = text => {
+  const inside = !$('shop').hidden && !$('home').hidden;
+  $('msg').textContent = inside ? '' : text;
+  if (inside && text) toast(text);
+};
+
+const ERRORS = [
+  [/invalid login/i, 'E-mail ou mot de passe incorrect.'],
+  [/email not confirmed/i, 'Confirmez d’abord votre e-mail avec le lien reçu.'],
+  [/already registered/i, 'Un compte existe déjà avec cet e-mail.'],
+  [/rate limit|too many|security purposes/i, 'Trop d’essais. Patientez quelques minutes.'],
+  [/different from the old/i, 'Choisissez un mot de passe différent de l’ancien.'],
+  [/password/i, 'Mot de passe refusé : choisissez-en un plus long et plus difficile.'],
+  [/valid(ate)? email|email address/i, 'Adresse e-mail incorrecte.'],
+  [/jwt|refresh token|session/i, 'Votre session a expiré. Reconnectez-vous.'],
+  [/row-level security|permission denied/i, 'Vous n’avez pas le droit de faire cette action.'],
+  [/duplicate key/i, 'Cet élément existe déjà.'],
+  [/fetch|load failed|network|abort|timeout/i, 'Pas de connexion Internet. Réessayez.']
+];
+// Les messages écrits par l’application (code P0001) sont déjà en français
+const fr = error => error.code === 'P0001' ? error.message
+  : ERRORS.find(([test]) => test.test(error.message))?.[1] || 'Une erreur est survenue : ' + error.message;
+const fail = error => toast(fr(error), 'bad');
+// Lecture impossible : le bandeau « Sans Internet » suffit quand on est hors ligne
+const oops = error => {
+  if (!navigator.onLine && isNetwork(error)) return;
+  if ($('shop').hidden) $('msg').textContent = fr(error); else fail(error);
+};
+
+function openSheet(title, ...content) {
+  const box = $('sheet');
+  const close = el('button', { type: 'button', textContent: '×', onclick: () => box.close() });
+  close.setAttribute('aria-label', 'Fermer');
+  box.replaceChildren(el('div', { className: 'dhead' }, el('h3', { textContent: title }), close), ...content);
+  if (!box.open) box.showModal();
+  box.scrollTop = 0;
+}
+$('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').close(); };
+for (const box of [$('sheet'), $('ask')]) box.addEventListener('close', () => document.body.append($('toasts')));
+
+function ask(title, text, yes, no = 'Retour') {
+  return new Promise(resolve => {
+    const box = $('ask');
+    let answer = false;
+    box.replaceChildren(el('h3', { textContent: title }), el('p', { textContent: text, style: 'white-space:pre-line' }),
+      el('div', { className: 'two' },
+        el('button', { type: 'button', className: 'alt', textContent: no, onclick: () => box.close() }),
+        el('button', { type: 'button', textContent: yes, style: 'background:#b3261e', onclick: () => { answer = true; box.close(); } })));
+    box.addEventListener('close', () => resolve(answer), { once: true });
+    box.showModal();
+  });
+}
+const clearCache = () => Object.keys(localStorage).filter(k => k.startsWith('kc:')).forEach(k => localStorage.removeItem(k));
+
+let payNumber = '', payLabel = '', userEmail = '';
 let recovery = location.hash.includes('type=recovery');
 const db = window.supabase.createClient(
   'https://qelmrlqfbdjluwdbpmou.supabase.co',
@@ -197,7 +332,9 @@ async function offlineFetch(url, options = {}) {
     const res = await fetch(url, options);
     if (read && res.ok) {
       const body = await res.clone().text();
-      try { localStorage.setItem(key, body); } catch (e) {}
+      const today = new Date().toDateString();
+      if (localStorage.getItem('kcDay') !== today) { clearCache(); localStorage.setItem('kcDay', today); }
+      try { localStorage.setItem(key, body); } catch (e) { clearCache(); }
     }
     return res;
   } catch (error) {
@@ -208,7 +345,11 @@ async function offlineFetch(url, options = {}) {
 }
 
 const pending = () => JSON.parse(localStorage.getItem('pending') || '[]');
-const savePending = list => { localStorage.setItem('pending', JSON.stringify(list)); netNote(); };
+const savePending = list => {
+  const text = JSON.stringify(list);
+  try { localStorage.setItem('pending', text); } catch (e) { clearCache(); localStorage.setItem('pending', text); }
+  netNote();
+};
 const isNetwork = error => /fetch|load failed|network|abort/i.test(error.message);
 
 function netNote() {
@@ -218,20 +359,26 @@ function netNote() {
 }
 
 let sending = false;
+// Garde la vraie date de la vente ; marche aussi avant la mise à jour de la base
+async function sendSale(sale) {
+  const { p_at, ...base } = sale;
+  const r = p_at ? await db.rpc('record_cart_offline', sale) : { error: { code: 'PGRST202' } };
+  return r.error?.code === 'PGRST202' ? db.rpc('record_cart_once', base) : r;
+}
 async function sendPending() {
   if (sending || !navigator.onLine) return;
   sending = true;
   let sent = 0;
   for (const sale of pending()) {
-    const { error } = await db.rpc('record_cart_once', sale);
+    const { error } = await sendSale(sale);
     if (error && isNetwork(error)) break;
-    if (error && !confirm('Vente hors ligne refusée : ' + error.message + '\nOK pour l’abandonner, Annuler pour la garder.')) continue;
+    if (error && !(await ask('Vente hors ligne refusée', fr(error) + '\nVoulez-vous l’abandonner ou la garder pour réessayer ?', 'Abandonner', 'Garder'))) continue;
     if (!error) sent++;
     savePending(pending().filter(x => x.p_id !== sale.p_id));
   }
   sending = false;
   netNote();
-  if (sent && orgId) { alert(sent + ' vente(s) envoyée(s).'); loadProducts(); }
+  if (sent && orgId) { toast(sent + ' vente(s) envoyée(s).'); loadProducts(); }
 }
 addEventListener('online', () => { netNote(); sendPending(); });
 addEventListener('offline', netNote);
@@ -249,32 +396,37 @@ async function show() {
   $('subNote').textContent = '';
   $('orgName').textContent = '';
   $('shop').hidden = true;
+  $('logout').hidden = false;
   $('bell').hidden = $('burger').hidden = true;
   $('list').replaceChildren();
   $('sharePdf').hidden = true;
   $('advice').replaceChildren();
-  cart = []; $('cart').replaceChildren();
+  cart = []; paidTouched = false; $('cart').replaceChildren();
   $('debts').replaceChildren();
   $('recent').replaceChildren();
   $('explist').replaceChildren();
   $('activity').replaceChildren();
   if (!session) return say('');
-  $('who').textContent = 'Connecté : ' + session.user.email;
+  userEmail = session.user.email;
+  $('who').textContent = $('account').textContent = 'Connecté : ' + userEmail;
   const sub = await db.rpc('my_subscription');
-  if (sub.error) return say('Erreur : ' + sub.error.message);
+  if (sub.error) return oops(sub.error);
   const plan = sub.data[0];
   if (plan) {
     const left = new Date(plan.expires_at) - Date.now();
     payNumber = plan.payment_number.replace(/\D/g, '');
+    payLabel = plan.payment_number + ' (' + plan.company + ')';
     $('payInfo').textContent = 'Payez par Orange Money au ' + plan.payment_number + ' (' + plan.company + ').';
     if (left <= 0) { $('home').hidden = true; $('paywall').hidden = false; return say(''); }
     const days = Math.ceil(left / 86400000);
+    $('planLeft').textContent = 'Encore ' + days + ' jour' + (days > 1 ? 's' : '') + ' d’accès.';
+    $('planInfo').textContent = 'Votre accès est actif jusqu’au ' + new Date(plan.expires_at).toLocaleDateString('fr-FR', { dateStyle: 'long' }) + ' (' + days + ' jour' + (days > 1 ? 's' : '') + ').';
     $('subNote').textContent = days <= 7
-      ? '⚠️ Votre accès expire dans ' + days + ' jour(s). Payez au ' + plan.payment_number + ' (' + plan.company + ').'
+      ? '⚠️ Votre accès expire dans ' + days + ' jour(s). Pensez à le prolonger dans Plus > Mon abonnement.'
       : '';
   }
   const { data, error } = await db.from('organizations').select('*');
-  if (error) return say('Erreur : ' + error.message);
+  if (error) return oops(error);
   say('');
   if (!data.length) return $('orgForm').hidden = false;
   orgId = data[0].id;
@@ -285,7 +437,9 @@ async function show() {
   $('shopPreview').src = shopInfo.logo || '';
   $('shopPreview').hidden = !shopInfo.logo;
   $('orgName').textContent = data[0].name;
+  greet();
   $('shop').hidden = false;
+  $('logout').hidden = document.querySelector('[data-tab="more"]').hidden;
   $('bell').hidden = $('burger').hidden = false;
   $('who').hidden = $('orgName').hidden = true;
   await loadProducts();
@@ -300,7 +454,7 @@ $('authForm').onsubmit = async e => {
     ? await db.auth.signUp({ ...login, options: { emailRedirectTo: location.origin + location.pathname } })
     : await db.auth.signInWithPassword(login);
   button.disabled = false;
-  if (error) return say('Erreur : ' + error.message);
+  if (error) return oops(error);
   if (!data.session) return say('Vérifiez votre boîte e-mail pour confirmer le compte.');
   show();
 };
@@ -313,7 +467,7 @@ $('orgForm').onsubmit = async e => {
   button.disabled = true;
   const { error } = await db.rpc('create_organization', { org_name: name });
   button.disabled = false;
-  if (error) return say('Erreur : ' + error.message);
+  if (error) return oops(error);
   show();
 };
 
@@ -328,26 +482,29 @@ async function getStore() {
   return r.data.id;
 }
 
-const saveStock = (productId, quantity) => db.from('stock_levels').upsert(
+// Passe par la base pour garder une trace ; ancienne méthode si la base n’est pas encore à jour
+async function saveStock(productId, quantity, before, note) {
+  const r = await db.rpc('adjust_stock', { p_product: productId, p_store: storeId, p_new: quantity, p_expected: before, p_note: note });
+  return r.error?.code === 'PGRST202' ? oldSaveStock(productId, quantity) : r;
+}
+const oldSaveStock = (productId, quantity) => db.from('stock_levels').upsert(
   { organization_id: orgId, store_id: storeId, product_id: productId, quantity, updated_at: new Date().toISOString() },
   { onConflict: 'store_id,product_id' });
 
 async function loadProducts() {
-  try { storeId = await getStore(); } catch (e) { return say('Erreur : ' + e.message); }
+  try { storeId = await getStore(); } catch (e) { return oops(e); }
   const { data, error } = await db.from('products')
     .select('id,name,photo,supplier_name,supplier_phone,purchase_price,sale_price,low_stock_threshold,stock_levels!stock_levels_product_id_fkey(quantity,store_id)')
     .eq('organization_id', orgId).eq('is_active', true).order('name');
-  if (error) return say('Erreur : ' + error.message);
+  if (error) return oops(error);
+  products = data;
   $('list').replaceChildren(...data.map(item));
   $('sfind').value = '';
   filterList();
-  products = data;
-  const chosen = $('sprod').value;
-  $('sprod').replaceChildren(...data.map(p => new Option(p.name, p.id)));
-  if (data.some(p => p.id === chosen)) $('sprod').value = chosen;
-  updateTotal();
-  $('dStock').textContent = money(data.reduce((t, p) => t + Number(p.stock_levels.find(l => l.store_id === storeId)?.quantity ?? 0), 0));
-  $('badge').textContent = data.filter(p => Number(p.stock_levels.find(l => l.store_id === storeId)?.quantity ?? 0) <= Number(p.low_stock_threshold)).length || '';
+  drawCart();
+  $('dStock').textContent = money(data.reduce((t, p) => t + stockOf(p), 0));
+  $('stockValue').textContent = money(Math.round(data.reduce((t, p) => t + stockOf(p) * Number(p.purchase_price), 0)));
+  $('badge').textContent = data.filter(isLow).length || '';
   loadDebts();
   if (!data.length) $('list').textContent = 'Aucun produit pour le moment.';
 }
@@ -407,7 +564,7 @@ $('buyForm').onsubmit = async e => {
   const { data, error } = await db.from('sale_items')
     .select('product_id,quantity,sales!sale_items_sale_id_fkey!inner(status,created_at)')
     .eq('organization_id', orgId).neq('sales.status', 'cancelled').gte('sales.created_at', since.toISOString()).limit(1000);
-  if (error) return alert('Erreur : ' + error.message);
+  if (error) return fail(error);
   const first = Math.min(Date.now(), ...data.map(i => Date.parse(i.sales.created_at)));
   const days = Math.max(7, (Date.now() - first) / 86400000);
   const wanted = products.map(p => {
@@ -450,89 +607,121 @@ $('buyForm').onsubmit = async e => {
   $('advice').replaceChildren(...lines, summary, ...orders);
 };
 
+const stockOf = p => Number(p.stock_levels.find(l => l.store_id === storeId)?.quantity ?? 0);
+const isLow = p => stockOf(p) <= Number(p.low_stock_threshold);
+const stockPill = p => el('span', { className: 'pill' + (stockOf(p) <= 0 ? ' bad' : isLow(p) ? ' warn' : ''),
+  textContent: stockOf(p) <= 0 ? 'Épuisé' : isLow(p) ? 'Faible : ' + money(stockOf(p)) : 'Stock : ' + money(stockOf(p)) });
+
 function item(p) {
-  const q = Number(p.stock_levels.find(l => l.store_id === storeId)?.quantity ?? 0);
-  const li = document.createElement('li');
-  const title = document.createElement('strong');
-  title.textContent = p.name;
-  const info = document.createElement('div');
-  info.textContent = Number(p.sale_price).toLocaleString('fr-FR') + ' FCFA, stock : ' + q;
-  if (q <= Number(p.low_stock_threshold)) { info.textContent += ' (stock faible)'; info.className = 'low'; }
-  const row = document.createElement('div'); row.className = 'row';
-  const input = document.createElement('input');
-  input.type = 'number'; input.min = 0; input.step = 'any'; input.value = q;
-  input.setAttribute('aria-label', 'Nouveau stock de ' + p.name);
-  const button = document.createElement('button'); button.textContent = 'Enregistrer';
-  button.onclick = async () => {
-    const value = Number(input.value);
-    if (input.value === '' || value < 0) return say('Saisissez une quantité valide.');
+  const li = el('li');
+  li.dataset.low = isLow(p) ? 1 : '';
+  li.append(el('button', { type: 'button', className: 'prod', onclick: () => openProduct(p) }, picture(p.name, p.photo),
+    el('div', {}, el('strong', { textContent: p.name }), el('span', { className: 'muted', textContent: money(p.sale_price) + ' FCFA' })), stockPill(p)));
+  return li;
+}
+
+function openProduct(p) {
+  const q = stockOf(p);
+  const gain = Number(p.sale_price) - Number(p.purchase_price);
+  const field = (text, value, props = {}) => {
+    const input = el('input', { value: value ?? '', ...props });
+    return [el('label', {}, text, input), input];
+  };
+  // Changer le stock
+  const change = (input, compute, note) => async e => {
+    e.preventDefault();
+    const button = e.submitter;
     button.disabled = true;
-    const { error } = await saveStock(p.id, value);
+    const { error } = await saveStock(p.id, compute(Number(input.value)), q, note);
     button.disabled = false;
-    if (error) return say('Erreur : ' + error.message);
-    say('Stock enregistré : ' + p.name);
+    if (error) return fail(error);
+    $('sheet').close();
+    toast('Stock enregistré : ' + p.name, 'ok');
     loadProducts();
   };
-  row.append(input, button);
-  const del = document.createElement('button');
-  del.className = 'alt'; del.textContent = 'Supprimer ce produit';
-  del.style.marginTop = '8px';
-  del.onclick = async () => {
-    if (!confirm('Supprimer « ' + p.name + ' » ? L’historique des ventes sera conservé.')) return;
-    del.disabled = true;
-    const { error } = await db.from('products').update({ is_active: false }).eq('id', p.id);
-    del.disabled = false;
-    if (error) return alert('Erreur : ' + error.message);
-    say('Produit supprimé : ' + p.name);
-    loadProducts();
-  };
-  const edit = document.createElement('button');
-  edit.className = 'alt'; edit.textContent = 'Modifier (nom, prix, photo)'; edit.style.marginTop = '8px';
-  const form = document.createElement('form'); form.hidden = true; form.style.marginTop = '8px';
-  const [newName, newBuy, newSell] = [['Nom', p.name, 'text'], ['Prix d’achat', p.purchase_price, 'number'], ['Prix de vente', p.sale_price, 'number']].map(([text, value, type]) => {
-    const label = document.createElement('label'); label.textContent = text;
-    const field = document.createElement('input');
-    field.type = type; field.value = value; field.required = true;
-    if (type === 'number') { field.min = 0; field.step = 'any'; }
-    label.append(field); form.append(label);
-    return field;
-  });
-  const [newSupplier, newPhone] = [['Fournisseur', p.supplier_name, 'text'], ['Numéro du fournisseur', p.supplier_phone, 'tel']].map(([text, value, type]) => {
-    const label = document.createElement('label'); label.textContent = text;
-    const field = document.createElement('input'); field.type = type; field.value = value || '';
-    label.append(field); form.append(label);
-    return field;
-  });
-  const photoLabel = document.createElement('label'); photoLabel.textContent = 'Nouvelle photo';
-  const newPhoto = document.createElement('input'); newPhoto.type = 'file'; newPhoto.accept = 'image/*';
-  photoLabel.append(newPhoto); form.append(photoLabel);
-  const save = document.createElement('button'); save.textContent = 'Valider les changements';
-  form.append(save);
-  edit.onclick = () => { form.hidden = !form.hidden; };
+  const number = { type: 'number', step: 'any', inputMode: 'decimal', required: true };
+  const [addLabel, add] = field('Quantité reçue', '', { ...number, min: 0.001 });
+  const receive = el('form', {}, addLabel, el('button', { textContent: 'Ajouter au stock' }));
+  receive.onsubmit = change(add, n => Math.round((q + n) * 1000) / 1000, 'Réapprovisionnement');
+  const [fixLabel, fix] = field('Quantité réellement en boutique', q, { ...number, min: 0 });
+  const correct = el('form', {}, fixLabel, el('button', { textContent: 'Corriger le stock' }));
+  correct.onsubmit = change(fix, n => n, 'Correction');
+
+  // Modifier le produit
+  const [nameL, newName] = field('Nom', p.name, { required: true, maxLength: 100 });
+  const [buyL, newBuy] = field('Prix d’achat', Number(p.purchase_price), { ...number, min: 0 });
+  const [sellL, newSell] = field('Prix de vente', Number(p.sale_price), { ...number, min: 0 });
+  const [lowL, newLow] = field('Alerte si le stock descend à', Number(p.low_stock_threshold), { ...number, min: 0 });
+  const [supL, newSupplier] = field('Fournisseur', p.supplier_name, { maxLength: 100 });
+  const [telL, newPhone] = field('Numéro du fournisseur', p.supplier_phone, { type: 'tel', maxLength: 20 });
+  const [picL, newPhoto] = field('Nouvelle photo', '', { type: 'file', accept: 'image/*' });
+  const form = el('form', {}, nameL, buyL, sellL, lowL, supL, telL, picL, el('button', { textContent: 'Valider les changements' }));
   form.onsubmit = async e => {
     e.preventDefault();
     if (!newName.value.trim()) return;
+    const save = e.submitter;
     save.disabled = true;
     let photo = p.photo;
     try { if (newPhoto.files[0]) photo = await shrink(newPhoto.files[0]); }
-    catch (err) { save.disabled = false; return alert('Photo illisible. Essayez une autre.'); }
-    const { error } = await db.from('products').update({ photo, name: newName.value.trim(), purchase_price: newBuy.value, sale_price: newSell.value, supplier_name: newSupplier.value.trim() || null, supplier_phone: newPhone.value.trim() || null }).eq('id', p.id);
+    catch (err) { save.disabled = false; return toast('Photo illisible. Essayez une autre.', 'bad'); }
+    const { error } = await db.from('products').update({ photo, name: newName.value.trim(), purchase_price: newBuy.value, sale_price: newSell.value,
+      low_stock_threshold: newLow.value, supplier_name: newSupplier.value.trim() || null, supplier_phone: newPhone.value.trim() || null }).eq('id', p.id);
     save.disabled = false;
-    if (error) return alert('Erreur : ' + error.message);
-    say('Produit modifié.');
+    if (error) return fail(error);
+    $('sheet').close();
+    toast('Produit modifié.', 'ok');
     loadProducts();
   };
-  li.append(picture(p.name, p.photo), title, info, row);
-  if (q <= Number(p.low_stock_threshold) && p.supplier_phone) {
-    const call = document.createElement('button'); call.type = 'button'; call.className = 'alt';
-    call.style.marginTop = '8px'; call.textContent = '📞 Appeler ' + (p.supplier_name || 'le fournisseur');
-    call.onclick = () => { location.href = 'tel:' + p.supplier_phone.replace(/[^\d+]/g, ''); };
-    li.append(call, supplierButton(p.supplier_phone, 'WhatsApp au fournisseur',
-      'Bonjour ' + (p.supplier_name || '') + ', mon stock de ' + p.name + ' est presque fini. Pouvez-vous me réapprovisionner ? Merci.'));
-  }
-  li.append(edit, form, del);
-  return li;
+
+  // Derniers mouvements
+  const moves = el('ul');
+  const history = el('details', {}, el('summary', { textContent: 'Derniers mouvements' }), moves);
+  history.ontoggle = async () => {
+    if (!history.open) return;
+    moves.textContent = 'Chargement…';
+    const { data, error } = await db.from('stock_movements').select('movement_type,quantity,notes,created_at')
+      .eq('organization_id', orgId).eq('product_id', p.id).order('created_at', { ascending: false }).limit(15);
+    if (error) return moves.textContent = fr(error);
+    moves.replaceChildren(...data.map(m => el('li', { textContent: (m.movement_type === 'in' ? '+ ' : '− ') + money(m.quantity) + ' · '
+      + (m.notes || 'Vente') + ' · ' + new Date(m.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) })));
+    if (!data.length) moves.textContent = 'Aucun mouvement.';
+  };
+
+  const del = el('button', { type: 'button', className: 'danger', textContent: 'Supprimer ce produit' });
+  del.onclick = async () => {
+    if (!(await ask('Supprimer « ' + p.name + ' » ?', 'L’historique des ventes sera conservé.', 'Supprimer'))) return;
+    del.disabled = true;
+    const { error } = await db.from('products').update({ is_active: false }).eq('id', p.id);
+    del.disabled = false;
+    if (error) return fail(error);
+    $('sheet').close();
+    toast('Produit supprimé : ' + p.name);
+    loadProducts();
+  };
+
+  const supplier = [];
+  if (p.supplier_phone) supplier.push(el('div', { className: 'two', style: 'margin-bottom:14px' },
+    el('button', { type: 'button', className: 'alt', textContent: '📞 Appeler', onclick: () => { location.href = 'tel:' + p.supplier_phone.replace(/[^\d+]/g, ''); } }),
+    Object.assign(supplierButton(p.supplier_phone, 'WhatsApp', isLow(p)
+      ? 'Bonjour ' + (p.supplier_name || '') + ', mon stock de ' + p.name + ' est presque fini. Pouvez-vous me réapprovisionner ? Merci.'
+      : 'Bonjour ' + (p.supplier_name || '') + ', je vous contacte au sujet de : ' + p.name + '.'), { style: 'background:#128c4b' })));
+
+  openSheet(p.name,
+    el('div', { style: 'margin-bottom:14px' }, stockPill(p), el('p', { className: 'muted', style: 'margin:8px 0 0',
+      textContent: 'Achat ' + money(p.purchase_price) + ' F · Vente ' + money(p.sale_price) + ' F · Marge ' + money(gain) + ' F' })),
+    receive, ...supplier,
+    el('details', {}, el('summary', { textContent: 'Corriger le stock' }), correct),
+    el('details', {}, el('summary', { textContent: 'Modifier (nom, prix, photo…)' }), form),
+    history, del);
 }
+
+const showMargin = () => {
+  const buy = $('buy').value, sell = $('sell').value, gain = sell - buy;
+  $('margin').textContent = buy === '' || sell === '' ? '' : gain < 0
+    ? '⚠️ Vous vendez à perte : ' + money(-gain) + ' F par pièce.'
+    : 'Marge : ' + money(gain) + ' F par pièce' + (sell > 0 ? ' (' + Math.round(gain / sell * 100) + ' % du prix de vente).' : '.');
+};
+$('buy').oninput = $('sell').oninput = showMargin;
 
 $('prodForm').onsubmit = async e => {
   e.preventDefault();
@@ -546,11 +735,11 @@ $('prodForm').onsubmit = async e => {
     photo: $('pphoto').files[0] ? await shrink($('pphoto').files[0]).catch(() => null) : null,
     supplier_name: $('sname').value.trim() || null, supplier_phone: $('sphone').value.trim() || null
   }).select('id').single();
-  if (error) { button.disabled = false; return say('Erreur : ' + error.message); }
-  const stock = await saveStock(data.id, Number($('qty').value));
+  if (error) { button.disabled = false; return oops(error); }
+  const stock = await saveStock(data.id, Number($('qty').value), 0, 'Stock de départ');
   button.disabled = false;
-  e.target.reset();
-  say(stock.error ? 'Produit ajouté, mais stock non enregistré : ' + stock.error.message : 'Produit ajouté.');
+  e.target.reset(); $('margin').textContent = '';
+  say(stock.error ? 'Produit ajouté, mais stock non enregistré : ' + fr(stock.error) : 'Produit ajouté.');
   loadProducts();
 };
 
@@ -558,100 +747,141 @@ let products = [];
 const money = n => Number(n).toLocaleString('fr-FR');
 
 let cart = [];
-const lineTotal = x => { const p = products.find(p => p.id === x.product); return p ? Math.round(p.sale_price * x.qty * 100) / 100 : 0; };
-const current = () => ({ product: $('sprod').value, qty: Number($('sqty').value) });
+let paidTouched = false;
+const round2 = n => Math.round(n * 100) / 100;
+const findProduct = id => products.find(p => p.id === id);
+const lineTotal = x => { const p = findProduct(x.product); return p ? round2(p.sale_price * x.qty) : 0; };
+const cartTotal = () => round2(cart.reduce((t, x) => t + lineTotal(x), 0));
+// Stock restant, ventes hors ligne non envoyées déduites
+const available = p => round2(stockOf(p) - pending().flatMap(s => s.p_items).filter(x => x.product === p.id).reduce((t, x) => t + x.qty, 0));
+
+function addToCart(p) {
+  const line = cart.find(x => x.product === p.id);
+  if ((line?.qty || 0) + 1 > available(p)) return toast(available(p) > 0 ? 'Il reste seulement ' + available(p) + ' en stock.' : p.name + ' est épuisé.', 'bad');
+  if (line) line.qty = round2(line.qty + 1); else cart.push({ product: p.id, qty: 1 });
+  drawCart();
+}
 
 function drawGrid() {
-  const chosen = $('sprod').value;
-  const cards = [...$('sprod').options].map(o => products.find(p => p.id === o.value)).filter(Boolean).map(p => {
-    const card = document.createElement('button'); card.type = 'button';
-    card.setAttribute('aria-pressed', p.id === chosen);
-    const name = document.createElement('div'); name.textContent = p.name;
-    const info = document.createElement('span');
-    const stock = Number(p.stock_levels.find(l => l.store_id === storeId)?.quantity ?? 0);
-    info.textContent = money(p.sale_price) + ' F · ' + (stock > 0 ? 'stock ' + stock : 'épuisé');
-    card.append(picture(p.name, p.photo), name, info);
-    card.onclick = () => { const top = $('grid').scrollTop; $('sprod').value = p.id; updateTotal(); $('grid').scrollTop = top; };
+  const q = plain($('sfind').value.trim());
+  const top = $('grid').scrollTop;
+  const cards = products.filter(p => plain(p.name).includes(q)).map(p => {
+    const line = cart.find(x => x.product === p.id);
+    const stock = available(p);
+    const card = el('button', { type: 'button', className: stock > 0 ? '' : 'out', onclick: () => addToCart(p) }, picture(p.name, p.photo),
+      el('div', { textContent: p.name }), el('span', { textContent: money(p.sale_price) + ' F' }),
+      el('span', { className: 'muted', textContent: stock > 0 ? 'stock ' + money(stock) : 'épuisé' }));
+    card.setAttribute('aria-pressed', !!line);
+    if (line) card.append(el('span', { className: 'in', textContent: money(line.qty) }));
     return card;
   });
   $('grid').replaceChildren(...cards);
-  if (!cards.length) $('grid').textContent = 'Aucun produit.';
+  if (!cards.length) $('grid').textContent = products.length ? 'Aucun produit trouvé.' : 'Ajoutez d’abord un produit.';
+  $('grid').scrollTop = top;
 }
 
 function updateTotal() {
-  drawGrid();
-  cart = cart.filter(x => products.some(p => p.id === x.product));
-  const total = Math.round((cart.length ? cart : [current()]).reduce((t, x) => t + lineTotal(x), 0) * 100) / 100;
+  const total = cartTotal();
   $('total').textContent = money(total);
-  $('paid').value = total;
+  if (!paidTouched) $('paid').value = total;
+  const diff = round2(Number($('paid').value) - total);
+  const cash = $('method').value === 'cash';
+  $('change').textContent = !cart.length || !diff ? '' : diff < 0 ? 'Reste à payer (crédit) : ' + money(-diff) + ' F'
+    : cash ? 'Monnaie à rendre : ' + money(diff) + ' F' : 'Le montant dépasse le total.';
+  $('change').style.color = diff > 0 && cash ? '#0b7a43' : '#a8201a';
+  $('sell1').disabled = !cart.length;
 }
-$('sprod').onchange = updateTotal;
-$('sqty').oninput = updateTotal;
+$('paid').oninput = () => { paidTouched = $('paid').value !== ''; if (paidTouched) updateTotal(); else $('change').textContent = ''; };
+$('method').onchange = updateTotal;
 
 function drawCart() {
-  $('cart').replaceChildren(...cart.map((x, index) => {
-    const li = document.createElement('li');
-    const info = document.createElement('div');
-    info.textContent = x.qty + ' × ' + products.find(p => p.id === x.product).name + ' : ' + money(lineTotal(x)) + ' FCFA';
-    const remove = document.createElement('button');
-    remove.type = 'button'; remove.className = 'alt'; remove.textContent = 'Retirer';
-    remove.onclick = () => { cart.splice(index, 1); drawCart(); };
-    li.append(info, remove);
-    return li;
+  cart = cart.filter(x => findProduct(x.product));
+  $('cart').replaceChildren(...cart.map(x => {
+    const p = findProduct(x.product);
+    const sub = el('span', { className: 'muted' });
+    const input = el('input', { type: 'number', min: 0.001, step: 'any', inputMode: 'decimal', value: x.qty });
+    input.setAttribute('aria-label', 'Quantité de ' + p.name);
+    const note = () => {
+      const over = x.qty > available(p);
+      sub.textContent = money(lineTotal(x)) + ' F' + (over ? ' · stock insuffisant (' + money(available(p)) + ')' : '');
+      sub.style.color = over ? '#a8201a' : '';
+    };
+    note();
+    input.oninput = () => { x.qty = Math.max(0, Number(input.value) || 0); note(); updateTotal(); };
+    input.onchange = () => { if (!x.qty) cart = cart.filter(y => y !== x); drawCart(); };
+    const less = el('button', { type: 'button', textContent: '−', onclick: () => { x.qty = round2(x.qty - 1); if (x.qty <= 0) cart = cart.filter(y => y !== x); drawCart(); } });
+    less.setAttribute('aria-label', 'Enlever un ' + p.name);
+    const more = el('button', { type: 'button', textContent: '+', onclick: () => addToCart(p) });
+    more.setAttribute('aria-label', 'Ajouter un ' + p.name);
+    return el('li', { className: 'line' }, el('div', {}, el('b', { textContent: p.name }), sub), el('div', { className: 'step' }, less, input, more));
   }));
+  drawGrid();
   updateTotal();
 }
 
 const plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-$('sfind').oninput = () => {
-  const q = plain($('sfind').value.trim());
-  const found = products.filter(p => plain(p.name).includes(q));
-  $('sprod').replaceChildren(...found.map(p => new Option(p.name, p.id)));
-  if (!found.length) $('sprod').append(new Option('Aucun produit trouvé', ''));
-  updateTotal();
-};
+$('sfind').oninput = drawGrid;
+let onlyLow = '';
 const filterList = () => {
   const q = plain($('lfind').value.trim());
-  for (const li of $('list').children) li.hidden = !plain(li.querySelector('strong')?.textContent || '').includes(q);
+  for (const li of $('list').children) li.hidden = !plain(li.querySelector('strong')?.textContent || '').includes(q) || (onlyLow && !li.dataset.low);
 };
 $('lfind').oninput = filterList;
-
-$('addCart').onclick = () => {
-  const x = current();
-  if (!x.product || !(x.qty > 0)) return alert('Choisissez un produit et une quantité.');
-  cart.push(x);
-  $('sqty').value = 1;
-  drawCart();
-};
+const pressChip = (box, chosen) => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === chosen));
+const setLow = value => { onlyLow = value; pressChip($('lChips'), $('lChips').querySelector('[data-f="' + value + '"]')); filterList(); };
+$('lChips').onclick = e => { if (e.target.dataset.f !== undefined) setLow(e.target.dataset.f); };
 
 $('saleForm').onsubmit = async e => {
   e.preventDefault();
-  const button = e.submitter;
-  button.disabled = true;
+  if (!cart.length) return toast('Ajoutez au moins un produit.', 'bad');
+  if (cart.some(x => !(x.qty > 0))) return toast('Vérifiez les quantités.', 'bad');
+  const total = cartTotal();
+  const received = Number($('paid').value);
+  const change = round2(received - total);
+  if (change > 0 && $('method').value !== 'cash') return toast('Le montant reçu dépasse le total.', 'bad');
+  if (change < 0 && !$('client').value.trim()) { $('client').focus(); return toast('Écrivez le nom du client pour un crédit.', 'bad'); }
   const sale = {
-    p_id: crypto.randomUUID(), p_items: cart.length ? [...cart] : [current()].filter(x => x.product), p_store: storeId,
-    p_paid: Number($('paid').value), p_method: $('method').value, p_customer: $('client').value.trim()
+    p_id: crypto.randomUUID(), p_items: cart.map(x => ({ ...x })), p_store: storeId,
+    p_paid: Math.min(received, total), p_method: $('method').value, p_customer: $('client').value.trim()
   };
-  const offline = !navigator.onLine;
-  const { error } = offline ? { error: new Error('network') } : await db.rpc('record_cart_once', sale);
+  const at = new Date().toISOString();
+  const button = $('sell1');
+  button.disabled = true;
+  button.textContent = 'Enregistrement…';
+  const { error } = navigator.onLine ? await db.rpc('record_cart_once', sale) : { error: new Error('network') };
+  button.textContent = 'Enregistrer la vente';
   button.disabled = false;
-  if (error && !isNetwork(error)) return alert('Erreur : ' + error.message);
+  if (error && !isNetwork(error)) return fail(error);
   if (error) {
-    const total = sale.p_items.reduce((t, x) => t + lineTotal(x), 0);
-    if (sale.p_paid > total || (sale.p_paid < total && !sale.p_customer)) return alert('Vérifiez le montant payé et le nom du client.');
-    savePending([...pending(), sale]);
+    const over = cart.map(x => [x, findProduct(x.product)]).find(([x, p]) => x.qty > available(p));
+    if (over) return toast('Stock insuffisant : ' + over[1].name, 'bad');
+    savePending([...pending(), { ...sale, p_at: at }]);
   }
-  cart = []; $('sqty').value = 1; $('client').value = '';
+  cart = []; paidTouched = false; $('client').value = ''; $('sfind').value = '';
   drawCart();
-  alert(error ? 'Vente gardée sur ce téléphone. Elle sera envoyée au retour d’Internet.' : 'Vente enregistrée.');
+  saleDone(total, change, !!error);
   if (!error) loadProducts();
 };
+
+async function saleDone(total, change, offline) {
+  const receipt = el('button', { type: 'button', className: 'wa', textContent: '🧾 Envoyer le reçu (PDF)', hidden: true });
+  openSheet(offline ? 'Vente gardée sur ce téléphone' : 'Vente enregistrée ✓',
+    el('div', { className: 'totalBox' }, el('span', { textContent: change > 0 ? 'Monnaie à rendre' : change < 0 ? 'Reste à payer' : 'Total encaissé' }),
+      el('strong', { className: 'num', textContent: money(change ? Math.abs(change) : total) + ' F' })),
+    ...(offline ? [el('p', { textContent: 'Elle sera envoyée avec sa vraie date au retour d’Internet.' })] : []),
+    receipt, el('button', { type: 'button', textContent: 'Nouvelle vente', onclick: () => $('sheet').close() }));
+  if (offline) return;
+  const { data } = await salesQuery().gte('created_at', new Date(Date.now() - 120000).toISOString()).eq('total', total).limit(1);
+  if (!data?.length) return;
+  receipt.hidden = false;
+  receipt.onclick = () => sendReceipt(data[0]);
+}
 
 async function loadDebts() {
   const { data, error } = await db.from('sales')
     .select('id,total,amount_paid,created_at,customers!sales_customer_id_fkey(name)')
     .eq('organization_id', orgId).in('status', ['confirmed', 'partially_paid']).order('created_at');
-  if (error) return say('Erreur : ' + error.message);
+  if (error) return oops(error);
   $('debts').replaceChildren(...data.map(debt));
   if (!data.length) $('debts').textContent = 'Aucun crédit en cours.';
   $('dDebt').textContent = money(data.reduce((t, d) => t + (d.total - d.amount_paid), 0));
@@ -675,38 +905,40 @@ function debt(d) {
   const input = document.createElement('input');
   input.type = 'number'; input.min = 0; input.step = 'any'; input.value = rest;
   input.setAttribute('aria-label', 'Montant reçu');
+  const how = $('method').cloneNode(true); how.removeAttribute('id'); how.value = 'cash';
+  how.setAttribute('aria-label', 'Moyen de paiement'); how.style.margin = '8px 0 0';
   const button = document.createElement('button'); button.textContent = 'Encaisser';
   button.onclick = async () => {
     button.disabled = true;
-    const { error } = await db.rpc('pay_debt_once', { p_sale: d.id, p_amount: Number(input.value), p_method: $('method').value, p_already_paid: d.amount_paid });
+    const { error } = await db.rpc('pay_debt_once', { p_sale: d.id, p_amount: Number(input.value), p_method: how.value, p_already_paid: d.amount_paid });
     button.disabled = false;
-    if (error) { loadDebts(); return alert('Erreur : ' + error.message); }
-    alert('Paiement enregistré.');
+    if (error) { loadDebts(); return fail(error); }
+    toast('Paiement enregistré.', 'ok');
     loadDebts();
   };
   row.append(input, button);
-  li.append(info, row, waButton('Relancer sur WhatsApp',
+  li.append(info, how, row, waButton('Relancer sur WhatsApp',
     'Bonjour ' + (d.customers?.name || '') + ', il vous reste ' + money(rest) + ' FCFA à payer chez '
     + $('orgName').textContent + ' (achat du ' + new Date(d.created_at).toLocaleDateString('fr-FR') + '). Merci !'));
   return li;
 }
 
 async function loadExpenses() {
-  const { data, error } = await db.from('expenses').select('id,description,amount,expense_date')
+  const { data, error } = await db.from('expenses').select('id,category,description,amount,expense_date')
     .eq('organization_id', orgId).order('expense_date', { ascending: false }).limit(30);
-  if (error) return say('Erreur : ' + error.message);
+  if (error) return oops(error);
   $('explist').replaceChildren(...data.map(x => {
     const li = document.createElement('li');
     const info = document.createElement('div');
-    info.textContent = x.description + ' : ' + money(x.amount) + ' FCFA (' + new Date(x.expense_date).toLocaleDateString('fr-FR') + ')';
+    info.textContent = (x.category && x.category !== 'Divers' ? x.category + ' · ' : '') + x.description + ' : ' + money(x.amount) + ' FCFA (' + new Date(x.expense_date).toLocaleDateString('fr-FR') + ')';
     const del = document.createElement('button');
     del.className = 'alt'; del.textContent = 'Supprimer cette dépense';
     del.onclick = async () => {
-      if (!confirm('Supprimer cette dépense ?')) return;
+      if (!(await ask('Supprimer cette dépense ?', x.description + ' : ' + money(x.amount) + ' FCFA', 'Supprimer'))) return;
       del.disabled = true;
       const { error } = await db.from('expenses').delete().eq('id', x.id);
       del.disabled = false;
-      if (error) return alert('Erreur : ' + error.message);
+      if (error) return fail(error);
       loadDay();
     };
     li.append(info, del);
@@ -730,7 +962,7 @@ async function loadDay() {
     db.from('products').select('name,created_at').eq('organization_id', orgId).order('created_at', { ascending: false }).limit(2)
   ]);
   const error = sales.error || payments.error || spent.error || added.error;
-  if (error) return say('Erreur : ' + error.message);
+  if (error) return oops(error);
   const sum = (list, f) => list.reduce((t, x) => t + Number(f(x)), 0);
   const now = sales.data.filter(v => new Date(v.created_at) >= today);
   const old = sales.data.filter(v => new Date(v.created_at) < today);
@@ -771,31 +1003,135 @@ $('expForm').onsubmit = async e => {
   const button = e.target.querySelector('button');
   button.disabled = true;
   const { error } = await db.from('expenses').insert({ organization_id: orgId, store_id: storeId,
-    category: 'Divers', description: $('edesc').value.trim(), amount: Number($('eamount').value),
+    category: $('ecat').value, description: $('edesc').value.trim(), amount: Number($('eamount').value),
     expense_date: new Date().toLocaleDateString('sv-SE') });
   button.disabled = false;
-  if (error) return alert('Erreur : ' + error.message);
+  if (error) return fail(error);
   e.target.reset();
-  alert('Dépense enregistrée.');
+  toast('Dépense enregistrée.', 'ok');
   loadDay();
 };
 
-document.querySelectorAll('[data-go]').forEach(button => button.onclick = () => {
-  document.querySelectorAll('[data-go]').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === button.dataset.go));
-  document.querySelectorAll('[data-tab]').forEach(t => t.hidden = t.dataset.tab !== button.dataset.go);
-  say('');
+const TABS = ['day', 'sale', 'add', 'stock'];
+function go(tab, push = true) {
+  if (!document.querySelector('[data-tab="' + tab + '"]')) tab = 'day';
+  const main = TABS.includes(tab) ? tab : 'more';
+  document.querySelectorAll('nav [data-go]').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === main));
+  document.querySelectorAll('[data-tab]').forEach(t => t.hidden = t.dataset.tab !== tab);
+  if (push && history.state?.tab !== tab) history.pushState({ tab }, '');
+  $('logout').hidden = tab !== 'more';
   scrollTo(0, 0);
-  if (button.dataset.go === 'day') loadDay();
+  if (tab === 'day') loadDay();
+  if (tab === 'sale') drawGrid();
+  if (tab === 'stats') loadStats();
+}
+document.querySelectorAll('[data-go]').forEach(button => button.onclick = () => {
+  setLow(button.id === 'bell' ? 'low' : '');
+  go(button.dataset.go);
+});
+// Le bouton retour du téléphone ferme la fenêtre ou revient à l’écran précédent
+addEventListener('popstate', e => {
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  if (!$('shop').hidden) go(e.state?.tab || 'day', false);
 });
 
+const salesQuery = () => db.from('sales')
+  .select('id,total,amount_paid,status,created_at,customers!sales_customer_id_fkey(name),sale_items!sale_items_sale_id_fkey(product_name,quantity,unit_price,line_total)')
+  .eq('organization_id', orgId).order('created_at', { ascending: false });
+const daysAgo = n => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return d; };
+
+let hDays = '', hLimit = 20, hCall = 0;
 async function loadRecent() {
   loadPdf().catch(() => {});
-  const { data, error } = await db.from('sales')
-    .select('id,total,amount_paid,status,created_at,customers!sales_customer_id_fkey(name),sale_items!sale_items_sale_id_fkey(product_name,quantity,unit_price,line_total)')
-    .eq('organization_id', orgId).order('created_at', { ascending: false }).limit(10);
-  if (error) return say('Erreur : ' + error.message);
-  $('recent').replaceChildren(...data.map(sale));
-  if (!data.length) $('recent').textContent = 'Aucune vente.';
+  const call = ++hCall;
+  const words = plain($('hfind').value.trim());
+  const limit = words ? 500 : hLimit;
+  let query = salesQuery();
+  if (hDays !== '') query = query.gte('created_at', daysAgo(Number(hDays)).toISOString());
+  const { data, error } = await query.limit(limit);
+  if (call !== hCall) return;
+  if (error) return oops(error);
+  const found = data.filter(v => plain([v.customers?.name || '', ...v.sale_items.map(i => i.product_name)].join(' ')).includes(words));
+  $('recent').replaceChildren(...found.map(sale));
+  if (!found.length) $('recent').textContent = 'Aucune vente.';
+  $('moreSales').hidden = !!words || data.length < limit;
+  $('clients').replaceChildren(...[...new Set(data.map(v => v.customers?.name).filter(Boolean))].map(name => new Option(name, name)));
+}
+$('hChips').onclick = e => {
+  if (e.target.dataset.days === undefined) return;
+  hDays = e.target.dataset.days; hLimit = 20;
+  pressChip($('hChips'), e.target);
+  loadRecent();
+};
+let hTimer;
+$('hfind').oninput = () => { clearTimeout(hTimer); hTimer = setTimeout(loadRecent, 350); };
+$('moreSales').onclick = () => { hLimit += 20; loadRecent(); };
+
+let sPeriod = '7', sCall = 0;
+$('sChips').onclick = e => { if (e.target.dataset.p) { sPeriod = e.target.dataset.p; pressChip($('sChips'), e.target); loadStats(); } };
+
+async function loadStats() {
+  const call = ++sCall;
+  const from = sPeriod === 'm' ? new Date(new Date().getFullYear(), new Date().getMonth(), 1) : daysAgo(Number(sPeriod) - 1);
+  const key = d => new Date(d).toLocaleDateString('sv-SE');
+  $('stats').textContent = 'Chargement…';
+  let sales, payments, expenses;
+  try {
+    [sales, payments, expenses] = await Promise.all([
+      fetchAll('sales', 'id,total,created_at,sale_items!sale_items_sale_id_fkey(product_name,quantity,line_total)', q => q.neq('status', 'cancelled').gte('created_at', from.toISOString())),
+      fetchAll('payments', 'id,amount,profit,method,sales!payments_sale_id_fkey!inner(status)', q => q.neq('sales.status', 'cancelled').gte('paid_at', from.toISOString())),
+      fetchAll('expenses', 'id,amount', q => q.gte('expense_date', key(from)))
+    ]);
+  } catch (error) { if (call === sCall) $('stats').textContent = fr(error); return; }
+  if (call !== sCall) return;
+  const sum = (list, k) => list.reduce((t, x) => t + Number(x[k]), 0);
+  const f = n => money(Math.round(n)) + ' F';
+  const sold = sum(sales, 'total'), profit = sum(payments, 'profit'), spent = sum(expenses, 'amount');
+  const kpi = (label, value, wide, color) => {
+    const strong = el('strong', { className: 'num', textContent: value });
+    if (color) strong.style.color = color;
+    return el('div', { className: wide ? 'wide' : '' }, label, strong);
+  };
+  const kpis = el('div', { className: 'kpis' },
+    kpi('Résultat (bénéfice − dépenses)', f(profit - spent), true, profit - spent < 0 ? '#a8201a' : ''),
+    kpi('Total vendu', f(sold)), kpi('Argent encaissé', f(sum(payments, 'amount'))),
+    kpi('Bénéfice encaissé', f(profit)), kpi('Dépenses', f(spent)),
+    kpi('Nombre de ventes', money(sales.length)), kpi('Vente moyenne', f(sales.length ? sold / sales.length : 0)));
+
+  const days = [];
+  for (const d = new Date(from); d <= new Date(); d.setDate(d.getDate() + 1)) days.push({ key: key(d), date: new Date(d), total: 0 });
+  for (const v of sales) { const d = days.find(x => x.key === key(v.created_at)); if (d) d.total += Number(v.total); }
+  const max = Math.max(1, ...days.map(d => d.total));
+  const label = el('p', { className: 'muted', style: 'margin:0 0 8px' });
+  label.setAttribute('role', 'status');
+  const long = d => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const short = d => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  const bars = el('div', { className: 'bars' }, ...days.map(d => {
+    const bar = el('i'); bar.style.height = d.total ? Math.max(3, d.total / max * 100) + '%' : '0';
+    const button = el('button', { type: 'button' }, bar);
+    button.setAttribute('aria-label', long(d.date) + ' : ' + f(d.total));
+    button.onclick = button.onpointerenter = button.onfocus = () => { pressChip(bars, button); label.textContent = long(d.date) + ' : ' + f(d.total); };
+    return button;
+  }));
+  const best = days.reduce((a, b) => b.total > a.total ? b : a);
+  label.textContent = sold ? 'Meilleur jour : ' + long(best.date) + ', ' + f(best.total) + '. Touchez une barre pour le détail.' : 'Aucune vente sur cette période.';
+
+  const top = new Map();
+  for (const i of sales.flatMap(v => v.sale_items)) {
+    const t = top.get(i.product_name) || { qty: 0, total: 0 };
+    t.qty += Number(i.quantity); t.total += Number(i.line_total);
+    top.set(i.product_name, t);
+  }
+  const NAMES = { cash: 'Espèces', mobile_money: 'Mobile money', card: 'Carte', bank_transfer: 'Virement' };
+  const methods = new Map();
+  for (const p of payments) { const n = NAMES[p.method] || 'Autre'; methods.set(n, (methods.get(n) || 0) + Number(p.amount)); }
+  const row = (name, note, value) => el('li', { className: 'saleTop' }, el('div', {}, name, el('div', { className: 'muted', textContent: note })), el('strong', { className: 'num', textContent: value }));
+  $('stats').replaceChildren(kpis, el('h3', { textContent: 'Ventes par jour', style: 'margin-bottom:4px' }), label, bars,
+    el('div', { className: 'axis muted' }, el('span', { textContent: short(days[0].date) }), el('span', { textContent: 'aujourd’hui' })),
+    ...(top.size ? [el('h3', { textContent: 'Produits les plus vendus', style: 'margin-bottom:4px' }),
+      el('ul', { style: 'margin-bottom:18px' }, ...[...top].sort((a, b) => b[1].total - a[1].total).slice(0, 5).map(([n, t]) => row(n, money(round2(t.qty)) + ' vendu(s)', f(t.total))))] : []),
+    ...(methods.size ? [el('h3', { textContent: 'Moyens de paiement', style: 'margin-bottom:4px' }),
+      el('ul', {}, ...[...methods].sort((a, b) => b[1] - a[1]).map(([n, t]) => row(n, '', f(t))))] : []));
 }
 
 async function loadPdf() {
@@ -825,7 +1161,7 @@ $('shopLogo').onchange = () => {
     $('shopPreview').src = newLogo; $('shopPreview').hidden = false;
     URL.revokeObjectURL(image.src);
   };
-  image.onerror = () => alert('Image illisible.');
+  image.onerror = () => toast('Image illisible.');
   image.src = URL.createObjectURL(file);
 };
 
@@ -836,17 +1172,18 @@ $('shopForm').onsubmit = async e => {
   const values = { name: $('shopName').value.trim(), phone: $('shopPhone').value.trim(), address: $('shopAddress').value.trim() };
   const { error } = await db.rpc('update_shop', { p_org: orgId, p_name: values.name, p_phone: values.phone, p_address: values.address, p_logo: newLogo });
   button.disabled = false;
-  if (error) return alert('Erreur : ' + error.message);
+  if (error) return fail(error);
   Object.assign(shopInfo, values, newLogo ? { logo: newLogo } : {});
   newLogo = null;
   $('orgName').textContent = values.name;
-  alert('Entreprise enregistrée.');
+  greet();
+  toast('Entreprise enregistrée.', 'ok');
 };
 
 function sendReceipt(v) {
   if (!window.jspdf?.jsPDF.API.autoTable) {
-    loadPdf().catch(e => alert(e.message));
-    return alert('Préparation du reçu… Touchez à nouveau dans quelques secondes.');
+    loadPdf().catch(e => fail(e));
+    return toast('Préparation du reçu… Touchez à nouveau dans quelques secondes.');
   }
   const clean = t => String(t).replace(/[\u202f\u00a0]/g, ' ').replace(/[^\x20-\x7e\xa0-\xff’]/g, '');
   const f = n => clean(money(n)) + ' FCFA';
@@ -888,34 +1225,31 @@ function sendReceipt(v) {
   doc.setTextColor(100).setFontSize(9).text('Merci pour votre confiance !', 74, y + 12, { align: 'center' });
   const file = new File([doc.output('blob')], 'recu-' + number + '.pdf', { type: 'application/pdf' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') alert('Erreur : ' + e.message); });
+    navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') fail(e); });
   } else doc.save(file.name);
 }
 
 function sale(v) {
-  const li = document.createElement('li');
-  const info = document.createElement('div');
-  info.textContent = v.sale_items.map(i => Number(i.quantity) + ' × ' + i.product_name).join(', ')
-    + ' : ' + money(v.total) + ' FCFA (' + new Date(v.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) + ')';
-  li.append(info);
-  if (v.status === 'cancelled') { info.textContent += ', annulée'; return li; }
-  const button = document.createElement('button');
-  button.className = 'alt'; button.textContent = 'Annuler cette vente';
+  const rest = round2(v.total - v.amount_paid);
+  const cancelled = v.status === 'cancelled';
+  const li = el('li', {}, el('div', { className: 'saleTop' },
+    el('div', {}, v.sale_items.map(i => Number(i.quantity) + ' × ' + i.product_name).join(', '),
+      el('div', { className: 'muted', textContent: new Date(v.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) + (v.customers?.name ? ' · ' + v.customers.name : '') }),
+      el('span', { className: 'pill ' + (cancelled ? 'off' : rest > 0 ? 'warn' : ''), textContent: cancelled ? 'Annulée' : rest > 0 ? 'Crédit : ' + money(rest) + ' F' : 'Payée' })),
+    el('strong', { className: 'num', textContent: money(v.total) + ' F' })));
+  if (cancelled) return li;
+  const receipt = el('button', { type: 'button', className: 'wa', textContent: '🧾 Reçu PDF', onclick: () => sendReceipt(v) });
+  const button = el('button', { type: 'button', className: 'danger', textContent: 'Annuler la vente' });
   button.onclick = async () => {
-    if (!confirm('Annuler cette vente ? Le stock sera remis. Rendez au client l’argent déjà payé.')) return;
+    if (!(await ask('Annuler cette vente ?', 'Le stock sera remis.' + (v.amount_paid > 0 ? ' Rendez au client les ' + money(v.amount_paid) + ' FCFA déjà payés.' : ''), 'Annuler la vente'))) return;
     button.disabled = true;
     const { error } = await db.rpc('cancel_sale', { p_sale: v.id });
     button.disabled = false;
-    if (error) return alert('Erreur : ' + error.message);
-    alert('Vente annulée.');
+    if (error) return fail(error);
+    toast('Vente annulée. Le stock est remis.', 'ok');
     loadProducts();
   };
-  const receipt = document.createElement('button');
-  receipt.type = 'button'; receipt.textContent = '🧾 Envoyer le reçu (PDF)';
-  receipt.style.cssText = 'background:#128c4b;margin-top:8px';
-  receipt.onclick = () => sendReceipt(v);
-  li.append(receipt, button);
-  button.style.marginTop = '8px';
+  li.append(el('div', { className: 'saleBtns' }, receipt, button));
   return li;
 }
 
@@ -925,7 +1259,7 @@ $('forgot').onclick = async () => {
   $('forgot').disabled = true; say('Patientez…');
   const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
   $('forgot').disabled = false;
-  say(error ? 'Erreur : ' + error.message : 'Si ce compte existe, un e-mail vient d’être envoyé.');
+  say(error ? fr(error) : 'Si ce compte existe, un e-mail vient d’être envoyé.');
 };
 
 $('resetForm').onsubmit = async e => {
@@ -934,17 +1268,17 @@ $('resetForm').onsubmit = async e => {
   button.disabled = true;
   const { error } = await db.auth.updateUser({ password: $('newpass').value });
   button.disabled = false;
-  if (error) return say('Erreur : ' + error.message);
+  if (error) return oops(error);
   recovery = false;
   e.target.reset();
-  alert('Mot de passe modifié.');
+  toast('Mot de passe modifié.', 'ok');
   show();
 };
 
-async function fetchAll(table, columns) {
+async function fetchAll(table, columns, filter = q => q) {
   const rows = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.from(table).select(columns).eq('organization_id', orgId).order('id').range(from, from + 999);
+    const { data, error } = await filter(db.from(table).select(columns).eq('organization_id', orgId)).order('id').range(from, from + 999);
     if (error) throw error;
     rows.push(...data);
     if (data.length < 1000) return rows;
@@ -1029,22 +1363,58 @@ $('backup').onclick = async () => {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       $('sharePdf').hidden = false;
       $('sharePdf').onclick = () => navigator.share({ files: [file] })
-        .catch(e => { if (e.name !== 'AbortError') alert('Erreur : ' + e.message); });
-      alert('Rapport prêt. Touchez « Enregistrer ou envoyer le PDF ».');
+        .catch(e => { if (e.name !== 'AbortError') fail(e); });
+      toast('Rapport prêt. Touchez « Enregistrer ou envoyer le PDF ».');
     } else doc.save(name);
   } catch (error) {
-    alert('Erreur : ' + error.message);
+    fail(error);
   }
   $('backup').disabled = false;
 };
 
 $('logout').onclick = async () => {
-  if (pending().length) return alert('Des ventes attendent d’être envoyées. Connectez-vous à Internet avant de vous déconnecter.');
+  if (!(await ask('Se déconnecter ?', 'Il faudra Internet et votre mot de passe pour revenir.', 'Se déconnecter'))) return;
+  if (pending().length) return toast('Des ventes attendent d’être envoyées. Connectez-vous à Internet avant de vous déconnecter.');
   await db.auth.signOut();
-  Object.keys(localStorage).filter(k => k.startsWith('kc:')).forEach(k => localStorage.removeItem(k));
+  clearCache();
   show();
 };
+function greet() {
+  $('hello').textContent = (new Date().getHours() < 18 ? 'Bonjour' : 'Bonsoir') + ' 👋';
+  $('helloShop').textContent = $('orgName').textContent + ' · ' + new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+$('promoPic').src = document.querySelector('.pw-hero img').src;
+$('eye').onclick = () => {
+  const hidden = $('password').type === 'password';
+  $('password').type = hidden ? 'text' : 'password';
+  $('eye').textContent = hidden ? 'Masquer' : 'Afficher';
+};
+
+// Paiement de l’abonnement
+document.querySelectorAll('[data-pay]').forEach(button => button.onclick = () => {
+  const amount = money(button.dataset.pay) + ' F';
+  const length = button.dataset.pay === '20000' ? '1 an' : '2 mois';
+  const text = 'Bonjour, j’ai payé ' + amount + ' pour ' + length + ' d’abonnement KOD BUSINESS.\nMon compte : ' + userEmail + '\nRéférence du paiement : ';
+  const copy = el('button', { type: 'button', className: 'alt', textContent: '📋 Copier le numéro' });
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(payNumber); toast('Numéro copié.', 'ok'); } catch (e) { toast('Numéro : ' + payNumber); }
+  };
+  const sms = el('button', { type: 'button', className: 'alt', textContent: 'Envoyer par SMS', onclick: () => { location.href = 'sms:+226' + payNumber + '?body=' + encodeURIComponent(text); } });
+  openSheet('Abonnement ' + length, el('div', { className: 'stack' },
+    el('div', { className: 'totalBox' }, el('span', { textContent: 'À payer' }), el('strong', { textContent: amount })),
+    el('p', {}, el('b', { textContent: '1. Payez ' }), 'par Orange Money au ' + payLabel + '.'), copy,
+    el('p', {}, el('b', { textContent: '2. Envoyez la référence ' }), 'du paiement. Votre accès sera prolongé après vérification.'),
+    supplierButton(payNumber, 'Envoyer sur WhatsApp', text), sms));
+});
+
+// Installation sur l’écran d’accueil
+let installer;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; $('install').hidden = false; });
+addEventListener('appinstalled', () => { $('install').hidden = true; });
+$('install').onclick = () => { installer?.prompt(); $('install').hidden = true; };
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+history.replaceState({ tab: 'day' }, '');
 show().then(() => { netNote(); sendPending(); });
 </script>
 </body>
