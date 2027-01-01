@@ -247,7 +247,7 @@ details{margin-bottom:14px}summary{font-weight:600;padding:10px 0;color:var(--ac
         <label for="low">Alerte si le stock descend à</label><input id="low" type="number" min="0" step="any" value="5" required>
         <details><summary>Photo et fournisseur (facultatif)</summary><label for="sname">Nom du fournisseur</label><input id="sname" maxlength="100">
         <label for="sphone">Numéro du fournisseur</label><input id="sphone" type="tel" maxlength="20">
-        <label for="pphoto">Photo du produit</label><input id="pphoto" type="file" accept="image/*"></details>
+        <label for="pphoto">Photo du produit</label><input id="pphoto" type="file" accept="image/*"><p class="muted">Sans photo, l’application en cherche une d’après le nom (images libres, Open Food Facts).</p></details>
         <button>Ajouter le produit</button>
       </form>
     </section>
@@ -526,6 +526,7 @@ async function loadProducts() {
   $('stockValue').textContent = money(Math.round(data.reduce((t, p) => t + stockOf(p) * Number(p.purchase_price), 0)));
   $('badge').textContent = data.filter(isLow).length || '';
   loadDebts();
+  addPhotos();
   if (!data.length) $('list').textContent = 'Aucun produit pour le moment.';
 }
 
@@ -607,7 +608,7 @@ function drawing(shape, [a, b = a]) {
 }
 
 function picture(name, photo) {
-  if (photo) {
+  if (photo && photo !== NO_PHOTO) {
     const img = document.createElement('img');
     img.src = photo; img.alt = ''; img.className = 'pic'; img.style.objectFit = 'cover';
     return img;
@@ -634,6 +635,130 @@ function picture(name, photo) {
   box.style.background = found ? found[2] : '#e8eefb';
   return box;
 }
+
+// ---- Photos trouvées toutes seules, d’après le nom (images libres de droits) ----
+// Valeur gardée quand le commerçant retire la photo : l’application n’en cherche plus
+const NO_PHOTO = 'data:image/jpeg;base64,';
+// Mots français → recherche en anglais (les banques d’images sont surtout en anglais)
+const WORDS = [
+  [/charbon/, 'charcoal'], [/bois/, 'firewood'], [/gaz\b/, 'gas cylinder'], [/oeufs?\b/, 'eggs'], [/mais\b/, 'corn'], [/mil\b/, 'millet'], [/sorgho/, 'sorghum'],
+  [/haricots? verts?/, 'green beans'], [/haricot|niebe/, 'beans'], [/arachide|cacahuete/, 'peanuts'], [/igname/, 'yam'], [/patate/, 'sweet potato'], [/pommes? de terre/, 'potatoes'], [/pommes?\b/, 'apple'],
+  [/sel\b/, 'salt'], [/cafe\b/, 'coffee'], [/the\b/, 'tea'], [/glace/, 'ice cream'], [/biere/, 'beer'], [/vin\b/, 'wine'], [/parfum/, 'perfume'], [/pommade|creme/, 'cream jar'],
+  [/cahier/, 'notebook'], [/livre/, 'book'], [/stylo/, 'pen'], [/crayon/, 'pencil'], [/ampoule/, 'light bulb'], [/lampe/, 'lamp'], [/piles?\b/, 'battery'], [/batterie/, 'battery'],
+  [/montre/, 'watch'], [/lunette/, 'glasses'], [/moto/, 'motorcycle'], [/velo/, 'bicycle'], [/ciment/, 'cement'], [/brique/, 'brick'], [/peinture/, 'paint'], [/marteau/, 'hammer'],
+  [/jouet/, 'toy'], [/ordinateur/, 'laptop'], [/pantalon/, 'trousers'], [/jean/, 'jeans'], [/t-?shirt/, 't-shirt'], [/chemise/, 'shirt'], [/robe/, 'dress'], [/jupe/, 'skirt'],
+  [/pagne|bazin/, 'african fabric'], [/tissu|rouleau/, 'fabric'], [/foulard/, 'scarf'], [/serviette/, 'towel'], [/basket/, 'sneakers'], [/sandale/, 'sandals'], [/chaussure/, 'shoes'],
+  [/sacs?\b/, 'handbag'], [/valise/, 'suitcase'], [/riz\b/, 'rice'], [/pain\b/, 'bread'], [/viande/, 'meat'], [/poulet/, 'chicken'], [/poisson/, 'fish'], [/jus\b/, 'juice'], [/soda|boisson/, 'soda'],
+  [/eau\b/, 'water bottle'], [/lait\b/, 'milk'], [/huile/, 'oil bottle'], [/sucre/, 'sugar'], [/bonbon/, 'candy'], [/mangue/, 'mango'], [/banane/, 'banana'], [/oranges?\b/, 'orange fruit'],
+  [/tomate/, 'tomato'], [/oignon/, 'onion'], [/savon/, 'soap'], [/lessive/, 'detergent'], [/chargeur/, 'charger'], [/ecouteur/, 'earphones'], [/telephone/, 'phone'], [/biscuit/, 'biscuits'], [/pates\b/, 'pasta']
+].map(([words, en]) => [new RegExp('\\b(?:' + words.source + ')'), en]);
+const TINTS = [[/vert/, 'green'], [/rouge|bordeaux/, 'red'], [/bleu|marine/, 'blue'], [/jaune/, 'yellow'], [/noir/, 'black'], [/blanc/, 'white'], [/gris/, 'grey'],
+  [/orange/, 'orange'], [/rose|fuchsia/, 'pink'], [/violet|mauve/, 'purple'], [/marron|brun/, 'brown'], [/beige/, 'beige']];
+const tokens = text => plain(String(text || '')).split(/[^a-z0-9]+/).filter(w => w.length > 2 && !/^(les?|des|une?|avec|pour|sans|\d+(g|kg|ml|cl|l)?)$/.test(w));
+const fits = (wanted, text) => { const have = tokens(text); return wanted.length > 0 && wanted.every(w => have.some(h => h === w || h === w + 's' || h + 's' === w)); };
+
+async function download(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout?.(12000) });
+  if (!r.ok) throw new Error('image ' + r.status);
+  return r;
+}
+const SOURCES = {
+  // Produits de marque (emballages)
+  async food(q) {
+    const r = await (await download('https://world.openfoodfacts.org/cgi/search.pl?json=1&page_size=10&fields=product_name,brands,image_front_small_url&search_terms=' + encodeURIComponent(q))).json();
+    return r.products.map(x => [x.image_front_small_url, x.product_name + ' ' + x.brands]);
+  },
+  // Domaine public seulement : aucun nom d’auteur à afficher
+  async openverse(q) {
+    const r = await (await download('https://api.openverse.org/v1/images/?license=cc0,pdm&page_size=10&q=' + encodeURIComponent(q))).json();
+    return r.results.map(x => [x.thumbnail, x.title + ' ' + (x.tags || []).map(t => t.name).join(' ')]);
+  },
+  async commons(q) {
+    const r = await (await download('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url&iiurlwidth=330&gsrsearch='
+      + encodeURIComponent(q + ' filetype:bitmap haslicense:unrestricted'))).json();
+    return Object.values(r.query?.pages || {}).sort((a, b) => a.index - b.index).map(x => [x.imageinfo?.[0].thumburl, x.title.replace(/^File:|\.\w+$/g, '')]);
+  }
+};
+
+// Vrai si la couleur demandée occupe une bonne part de l’image
+async function showsColor(blob, hex) {
+  const hsl = (r, g, b) => {
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 510;
+    const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h * 60, max ? d / max : 0, l];
+  };
+  const [h, s, l] = hsl(...[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)));
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 24;
+  const c = canvas.getContext('2d'); c.drawImage(await createImageBitmap(blob), 0, 0, 24, 24);
+  const d = c.getImageData(0, 0, 24, 24).data;
+  let same = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const [h2, s2, l2] = hsl(d[i], d[i + 1], d[i + 2]);
+    const turn = Math.abs(h - h2);
+    if (s < .2 ? s2 < .25 && Math.abs(l - l2) < .25 : s2 > .25 && l2 > .08 && Math.min(turn, 360 - turn) < 25) same++;
+  }
+  return same / 576 > .2;
+}
+
+// Renvoie une photo, ou null si rien ne correspond vraiment au nom
+async function findPhoto(name) {
+  const n = plain(name);
+  const [colors, rest] = colorsIn(n);
+  const known = WORDS.find(([w]) => w.test(rest)) || WORDS.find(([w]) => w.test(n));
+  const extra = known ? tokens(rest.replace(known[0], ' ')) : tokens(rest);
+  const tries = [];
+  // Un mot inconnu est souvent une marque : on exige que tout le nom corresponde
+  if (extra.length) tries.push(['food', tokens(rest).join(' '), tokens(rest)]);
+  if (known) {
+    const tint = colors.length ? TINTS.find(([w]) => w.test(n))?.[1] : null;
+    const q = (tint && !known[1].includes(tint) ? tint + ' ' : '') + known[1];
+    tries.push(['openverse', q, tokens(known[1])], ['commons', q, tokens(known[1])]);
+  } else tries.push(['commons', tokens(rest).join(' '), tokens(rest)]);
+  let failed = null;
+  for (const [source, q, wanted] of tries) {
+    if (!wanted.length) continue;
+    try {
+      const hits = (await SOURCES[source](q)).filter(([url, text]) => url && fits(wanted, text)).slice(0, 4);
+      for (const [url] of hits) {
+        const blob = await (await download(url)).blob().catch(() => null);
+        if (!blob || (colors.length && known && !(await showsColor(blob, colors[0])))) continue;
+        const photo = await shrink(blob);
+        if (photo.length < 60000) return photo;
+      }
+    } catch (error) { failed = error; }
+  }
+  if (failed) throw failed;
+  return null;
+}
+
+// Une recherche à la fois, sans gêner le commerçant. Hors ligne, elle se fera au retour d’Internet.
+const searched = () => JSON.parse(localStorage.getItem('kod-photos') || '[]');
+let searching = false;
+async function addPhotos() {
+  if (searching) return;
+  searching = true;
+  try {
+    let p;
+    while (navigator.onLine && orgId && (p = products.find(x => x.photo === null && !searched().includes(x.id + x.name)))) {
+      const photo = await findPhoto(p.name);
+      if (photo) {
+        // « photo vide » : ne remplace jamais une photo ajoutée entre-temps par le commerçant
+        const { error } = await db.from('products').update({ photo }).eq('id', p.id).eq('name', p.name).is('photo', null);
+        if (error) break;
+        const now = products.find(x => x.id === p.id);
+        if (now && now.photo === null && now.name === p.name) {
+          now.photo = photo;
+          document.querySelectorAll('[data-pic="' + p.id + '"]').forEach(old => old.replaceWith(productPic(now)));
+        }
+      }
+      localStorage.setItem('kod-photos', JSON.stringify([...searched(), p.id + p.name].slice(-2000)));
+      await new Promise(done => setTimeout(done, 4000));
+    }
+  } catch (error) { /* banque d’images indisponible : nouvel essai à la prochaine ouverture */ }
+  searching = false;
+}
+addEventListener('online', () => addPhotos());
+const productPic = p => { const pic = picture(p.name, p.photo); pic.dataset.pic = p.id; return pic; };
 
 function supplierButton(phone, label, text) {
   let number = phone.replace(/\D/g, '').replace(/^00/, '');
@@ -702,7 +827,7 @@ const stockPill = p => el('span', { className: 'pill' + (stockOf(p) <= 0 ? ' bad
 function item(p) {
   const li = el('li');
   li.dataset.low = isLow(p) ? 1 : '';
-  li.append(el('button', { type: 'button', className: 'prod', onclick: () => openProduct(p) }, picture(p.name, p.photo),
+  li.append(el('button', { type: 'button', className: 'prod', onclick: () => openProduct(p) }, productPic(p),
     el('div', {}, el('strong', { textContent: p.name }), el('span', { className: 'muted', textContent: money(p.sale_price) + ' FCFA' })), stockPill(p)));
   return li;
 }
@@ -748,10 +873,10 @@ function openProduct(p) {
     if (!newName.value.trim()) return;
     const save = e.submitter;
     save.disabled = true;
-    let photo = p.photo;
-    try { if (newPhoto.files[0]) photo = await shrink(newPhoto.files[0]); }
+    const added = {};
+    try { if (newPhoto.files[0]) added.photo = await shrink(newPhoto.files[0]); }
     catch (err) { save.disabled = false; return toast('Photo illisible. Essayez une autre.', 'bad'); }
-    const { error } = await db.from('products').update({ photo, name: newName.value.trim(), purchase_price: newBuy.value, sale_price: newSell.value,
+    const { error } = await db.from('products').update({ ...added, name: newName.value.trim(), purchase_price: newBuy.value, sale_price: newSell.value,
       low_stock_threshold: newLow.value, supplier_name: newSupplier.value.trim() || null, supplier_phone: newPhone.value.trim() || null }).eq('id', p.id);
     save.disabled = false;
     if (error) return fail(error);
@@ -786,6 +911,17 @@ function openProduct(p) {
     loadProducts();
   };
 
+  const noPic = el('button', { type: 'button', className: 'alt', textContent: 'Retirer la photo', hidden: !p.photo || p.photo === NO_PHOTO });
+  noPic.onclick = async () => {
+    noPic.disabled = true;
+    const { error } = await db.from('products').update({ photo: NO_PHOTO }).eq('id', p.id);
+    noPic.disabled = false;
+    if (error) return fail(error);
+    $('sheet').close();
+    toast('Photo retirée.', 'ok');
+    loadProducts();
+  };
+
   const supplier = [];
   if (p.supplier_phone) supplier.push(el('div', { className: 'two', style: 'margin-bottom:14px' },
     el('button', { type: 'button', className: 'alt', textContent: '📞 Appeler', onclick: () => { location.href = 'tel:' + p.supplier_phone.replace(/[^\d+]/g, ''); } }),
@@ -798,7 +934,7 @@ function openProduct(p) {
       textContent: 'Achat ' + money(p.purchase_price) + ' F · Vente ' + money(p.sale_price) + ' F · Marge ' + money(gain) + ' F' })),
     receive, ...supplier,
     el('details', {}, el('summary', { textContent: 'Corriger le stock' }), correct),
-    el('details', {}, el('summary', { textContent: 'Modifier (nom, prix, photo…)' }), form),
+    el('details', {}, el('summary', { textContent: 'Modifier (nom, prix, photo…)' }), form, noPic),
     history, del);
 }
 
@@ -855,7 +991,7 @@ function drawGrid() {
   const cards = products.filter(p => plain(p.name).includes(q)).map(p => {
     const line = cart.find(x => x.product === p.id);
     const stock = available(p);
-    const card = el('button', { type: 'button', className: stock > 0 ? '' : 'out', onclick: () => addToCart(p) }, picture(p.name, p.photo),
+    const card = el('button', { type: 'button', className: stock > 0 ? '' : 'out', onclick: () => addToCart(p) }, productPic(p),
       el('div', { textContent: p.name }), el('span', { textContent: money(p.sale_price) + ' F' }),
       el('span', { className: 'muted', textContent: stock > 0 ? 'stock ' + money(stock) : 'épuisé' }));
     card.setAttribute('aria-pressed', !!line);
