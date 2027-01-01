@@ -159,8 +159,17 @@ details{margin-bottom:14px}summary{font-weight:600;padding:10px 0;color:var(--ac
   <button type="button" class="offer gold" data-pay="20000"><em>⭐ 10 000 F d’économie</em>1 an<strong>20 000 F</strong>Me réabonner →</button>
   <p id="payInfo"></p>
   
+  <button type="button" data-admin style="margin-bottom:8px" hidden>👑 Administrateur</button>
   <button type="button" class="alt" onclick="location.reload()">J’ai payé, vérifier</button>
   <button type="button" class="alt" style="margin-top:8px" onclick="document.getElementById('logout').click()">Se déconnecter</button>
+</section>
+
+<section id="admin" hidden>
+  <div class="dhead"><h3>👑 Administrateur</h3><button type="button" id="adminBack" aria-label="Fermer">×</button></div>
+  <p id="adminSum" class="muted" role="status"></p>
+  <div class="chips" id="aChips"><button type="button" data-a="" aria-pressed="true">Tous</button><button type="button" data-a="soon" aria-pressed="false">Bientôt finis</button><button type="button" data-a="over" aria-pressed="false">Expirés</button></div>
+  <input id="afind" type="search" placeholder="🔍 Commerce, téléphone ou e-mail" aria-label="Rechercher un commerce">
+  <ul id="shops"></ul>
 </section>
 
 <p id="net" role="status"></p>
@@ -219,6 +228,7 @@ details{margin-bottom:14px}summary{font-weight:600;padding:10px 0;color:var(--ac
 <button type="button" id="backup"><span>📄</span>Préparer mon rapport (PDF)</button>
 <button type="button" data-go="shopinfo"><span>🏪</span>Mon entreprise (nom, logo)</button>
 <button type="button" data-go="plan"><span>⭐</span>Mon abonnement</button>
+<button type="button" data-admin hidden><span>👑</span>Administrateur</button>
 <button type="button" id="install" hidden><span>📲</span>Installer l’application</button></div><p class="muted" style="font-size:11px">Photos des produits : Amazon Berkeley Objects (© Amazon.com, CC BY 4.0), Open Food Facts (CC BY-SA) et autres. <a href="images/CREDITS.txt" target="_blank" rel="noopener">Détails</a></p>
 <button type="button" id="sharePdf" style="background:#0ca85c;margin-top:12px" hidden>📤 Enregistrer ou envoyer le PDF</button><p id="account" class="muted" style="margin-bottom:0"></p></section>
 <section data-tab="expense" hidden><h3>Nouvelle dépense</h3><form id="expForm"><label for="ecat">Catégorie</label><select id="ecat"><option>Divers</option><option>Loyer</option><option>Transport</option><option>Électricité et eau</option><option>Salaires</option><option>Téléphone et Internet</option><option>Impôts et taxes</option></select><label for="edesc">Motif</label><input id="edesc" required maxlength="100"><label for="eamount">Montant (FCFA)</label><input id="eamount" type="number" min="1" required><button>Enregistrer la dépense</button></form><h3>Dépenses enregistrées</h3><ul id="explist"></ul></section>
@@ -401,7 +411,9 @@ async function show() {
   $('home').hidden = !session || resetting;
   if (resetting) return say('Choisissez votre nouveau mot de passe.');
   $('orgForm').hidden = true;
-  $('paywall').hidden = true;
+  $('paywall').hidden = $('admin').hidden = true;
+  adminButtons(false);
+  $('shops').replaceChildren();
   $('subNote').textContent = '';
   $('orgName').textContent = '';
   $('shop').hidden = true;
@@ -418,6 +430,7 @@ async function show() {
   if (!session) return say('');
   userEmail = session.user.email;
   $('who').textContent = $('account').textContent = 'Connecté : ' + userEmail;
+  checkAdmin();
   const sub = await db.rpc('my_subscription');
   if (sub.error) return oops(sub.error);
   const plan = sub.data[0];
@@ -1565,6 +1578,7 @@ document.querySelectorAll('[data-go]').forEach(button => button.onclick = () => 
 // Le bouton retour du téléphone ferme la fenêtre ou revient à l’écran précédent
 addEventListener('popstate', e => {
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  if (!$('admin').hidden) return closeAdmin();
   if (!$('shop').hidden) go(e.state?.tab || 'day', false);
 });
 
@@ -1949,6 +1963,77 @@ document.querySelectorAll('[data-pay]').forEach(button => button.onclick = () =>
     el('p', {}, el('b', { textContent: '2. Envoyez la référence ' }), 'du paiement. Votre accès sera prolongé après vérification.'),
     supplierButton(payNumber, 'Envoyer sur WhatsApp', text), sms));
 });
+
+// Espace Administrateur : les droits sont vérifiés par la base, le bouton n’est qu’un raccourci
+let shops = [], aFilter = '', adminFrom, adminReload = false;
+function adminButtons(on) { document.querySelectorAll('[data-admin]').forEach(b => b.hidden = !on); }
+async function checkAdmin() {
+  const asked = userEmail;
+  const { data, error } = await db.rpc('is_app_admin');
+  if (!error && data === true && asked === userEmail && $('auth').hidden) adminButtons(true);
+}
+document.querySelectorAll('[data-admin]').forEach(b => b.onclick = () => {
+  adminFrom = $('paywall').hidden ? 'home' : 'paywall';
+  adminReload = false;
+  $(adminFrom).hidden = $('bell').hidden = $('burger').hidden = true;
+  $('admin').hidden = false;
+  history.pushState({ tab: 'more' }, '');
+  scrollTo(0, 0);
+  loadShops();
+});
+function closeAdmin() {
+  $('admin').hidden = true;
+  if (adminReload) return show();
+  $(adminFrom).hidden = false;
+  $('bell').hidden = $('burger').hidden = adminFrom === 'paywall';
+}
+$('adminBack').onclick = () => history.back();
+async function loadShops() {
+  $('adminSum').textContent = 'Chargement…';
+  const { data, error } = await db.rpc('admin_shops');
+  if (error) { $('adminSum').textContent = shops.length ? '' : 'Liste indisponible.'; return fail(error); }
+  shops = data;
+  drawShops();
+}
+const daysLeft = s => Math.ceil((new Date(s.expires_at) - Date.now()) / 86400000);
+const longDate = d => new Date(d).toLocaleDateString('fr-FR', { dateStyle: 'long' });
+function drawShops() {
+  const over = shops.filter(s => daysLeft(s) <= 0).length;
+  const words = plain($('afind').value.trim());
+  $('adminSum').textContent = 'Commerces : ' + shops.length + ' · Actifs : ' + (shops.length - over) + ' · Expirés : ' + over;
+  const found = shops.filter(s => {
+    const left = daysLeft(s);
+    return (!aFilter || (aFilter === 'over' ? left <= 0 : left > 0 && left <= 7))
+      && plain([s.name, s.phone || '', s.email || ''].join(' ')).includes(words);
+  });
+  $('shops').replaceChildren(...found.map(shopLine));
+  if (!found.length) $('shops').textContent = 'Aucun commerce.';
+}
+function shopLine(s) {
+  const left = daysLeft(s);
+  return el('li', {},
+    el('div', { className: 'saleTop' }, el('b', { textContent: s.name, style: 'overflow-wrap:anywhere' }),
+      el('span', { className: 'pill' + (left <= 0 ? ' bad' : left <= 7 ? ' warn' : ''), textContent: left <= 0 ? 'Expiré' : left + ' jour' + (left > 1 ? 's' : '') })),
+    el('div', { className: 'muted', style: 'overflow-wrap:anywhere', textContent: [s.phone, s.email].filter(Boolean).join(' · ') }),
+    el('div', { className: 'muted', textContent: (left <= 0 ? 'Fini le ' : 'Jusqu’au ') + longDate(s.expires_at) }),
+    el('div', { className: 'saleBtns' },
+      el('button', { type: 'button', textContent: '+ 2 mois', onclick: () => activate(s, 2) }),
+      el('button', { type: 'button', textContent: '+ 1 an', onclick: () => activate(s, 12) })));
+}
+async function activate(s, months) {
+  const length = months === 12 ? '1 an (20 000 F)' : '2 mois (5 000 F)';
+  if (!(await ask('Activer l’abonnement ?', s.name + (s.email ? '\n' + s.email : '') + '\n\nAjouter ' + length + '. Vérifiez d’abord que le paiement est bien reçu.', 'Activer'))) return;
+  const buttons = $('shops').querySelectorAll('button');
+  buttons.forEach(b => b.disabled = true);
+  const { data, error } = await db.rpc('admin_activate', { p_org: s.id, p_months: months, p_expected: s.expires_at });
+  buttons.forEach(b => b.disabled = false);
+  if (error) { fail(error); if (!isNetwork(error)) loadShops(); return; }
+  if (adminFrom === 'paywall' || s.id === orgId) adminReload = true;
+  toast(s.name + ' : actif jusqu’au ' + longDate(data) + '.', 'ok');
+  loadShops();
+}
+$('aChips').onclick = e => { if (e.target.dataset.a !== undefined) { aFilter = e.target.dataset.a; pressChip($('aChips'), e.target); drawShops(); } };
+$('afind').oninput = drawShops;
 
 // Installation sur l’écran d’accueil
 let installer;
