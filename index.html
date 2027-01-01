@@ -70,6 +70,8 @@ nav svg{display:block;margin:0 auto 3px}
 .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;max-height:340px;overflow:auto;margin-bottom:14px}
 .grid button{margin:0;padding:8px 4px;background:#fff;color:var(--text);border:2px solid var(--line);font-size:12px}
 .grid button[aria-pressed="true"]{border-color:var(--accent);background:#e6efff}
+img.pic{background:#fff}.dyed{position:relative;isolation:isolate;overflow:hidden}.dyed img,.dyed i{position:absolute;inset:4%;width:92%;height:92%;margin:0}.dyed i{mix-blend-mode:multiply}
+.pic.ask,.prod .pic.ask{flex-direction:column;font-size:11px;font-weight:700;color:#2457e6;background:#eef3ff;border:1.5px dashed #9db8f5;box-sizing:border-box}.ask svg{width:24px;height:24px;margin:0;fill:none;stroke:currentColor;stroke-width:1.8}
 .grid .pic{float:none;margin:0 auto 4px}
 .grid span{display:block;font-weight:400}
 /* ===== v2 ===== */
@@ -217,7 +219,7 @@ details{margin-bottom:14px}summary{font-weight:600;padding:10px 0;color:var(--ac
 <button type="button" id="backup"><span>📄</span>Préparer mon rapport (PDF)</button>
 <button type="button" data-go="shopinfo"><span>🏪</span>Mon entreprise (nom, logo)</button>
 <button type="button" data-go="plan"><span>⭐</span>Mon abonnement</button>
-<button type="button" id="install" hidden><span>📲</span>Installer l’application</button></div>
+<button type="button" id="install" hidden><span>📲</span>Installer l’application</button></div><p class="muted" style="font-size:11px">Photos des produits : Amazon Berkeley Objects (© Amazon.com, CC BY 4.0), Open Food Facts (CC BY-SA) et autres. <a href="images/CREDITS.txt" target="_blank" rel="noopener">Détails</a></p>
 <button type="button" id="sharePdf" style="background:#0ca85c;margin-top:12px" hidden>📤 Enregistrer ou envoyer le PDF</button><p id="account" class="muted" style="margin-bottom:0"></p></section>
 <section data-tab="expense" hidden><h3>Nouvelle dépense</h3><form id="expForm"><label for="ecat">Catégorie</label><select id="ecat"><option>Divers</option><option>Loyer</option><option>Transport</option><option>Électricité et eau</option><option>Salaires</option><option>Téléphone et Internet</option><option>Impôts et taxes</option></select><label for="edesc">Motif</label><input id="edesc" required maxlength="100"><label for="eamount">Montant (FCFA)</label><input id="eamount" type="number" min="1" required><button>Enregistrer la dépense</button></form><h3>Dépenses enregistrées</h3><ul id="explist"></ul></section>
     <section data-tab="sale" hidden>
@@ -247,7 +249,7 @@ details{margin-bottom:14px}summary{font-weight:600;padding:10px 0;color:var(--ac
         <label for="low">Alerte si le stock descend à</label><input id="low" type="number" min="0" step="any" value="5" required>
         <details><summary>Photo et fournisseur (facultatif)</summary><label for="sname">Nom du fournisseur</label><input id="sname" maxlength="100">
         <label for="sphone">Numéro du fournisseur</label><input id="sphone" type="tel" maxlength="20">
-        <label for="pphoto">Photo du produit</label><input id="pphoto" type="file" accept="image/*"><p class="muted">Sans photo, l’application en cherche une d’après le nom (images libres, Open Food Facts).</p></details>
+        <label for="pphoto">Photo du produit</label><input id="pphoto" type="file" accept="image/*"><p class="muted">Sans photo, l’application en choisit une d’après le nom.</p></details>
         <button>Ajouter le produit</button>
       </form>
     </section>
@@ -530,28 +532,370 @@ async function loadProducts() {
   if (!data.length) $('list').textContent = 'Aucun produit pour le moment.';
 }
 
-const PICS = [
-  [/charbon|bois/, '🪨', '#e3e3e3'], [/gaz/, '🔥', '#ffe6d5'], [/oeuf/, '🥚', '#fff3df'], [/mais|mil|sorgho|cereale/, '🌽', '#fff4c7'],
-  [/haricot|arachide|niebe/, '🥜', '#f3e6d0'], [/igname|patate|pomme/, '🥔', '#f1e5d2'], [/sel\b/, '🧂', '#eef2f6'], [/cafe|the\b/, '☕', '#efe3d8'],
-  [/glace|creme/, '🍦', '#fdf0f5'], [/biere|vin\b/, '🍺', '#fdf0c8'], [/medicament/, '💊', '#e6f4ff'], [/parfum|cosmetique|pommade/, '🧴', '#f6e6ff'],
-  [/cahier|livre|stylo|fourniture/, '📚', '#e6eeff'], [/ampoule|lampe/, '💡', '#fff8d6'], [/pile|batterie/, '🔋', '#e7f6e7'], [/montre/, '⌚', '#eceff3'],
-  [/lunette/, '👓', '#eceff3'], [/moto|piece/, '🏍️', '#ffe4e4'], [/velo/, '🚲', '#e4f1ff'], [/ciment|brique|fer\b/, '🧱', '#f2ded5'],
-  [/peinture/, '🎨', '#f1ecff'], [/outil|marteau/, '🔨', '#eaeaea'], [/jouet/, '🧸', '#fbe9da'], [/ordinateur/, '💻', '#e8edf5'],
-  [/pantalon|jean/, '👖', '#dbe7ff'], [/chemise|t-?shirt|vetement|habit|polo/, '👕', '#e3f4ff'],
-  [/robe|pagne|boubou|jupe/, '👗', '#fde2f0'], [/tissu|rouleau/, '🧵', '#efe3ff'],
-  [/chaussure|basket|sandale/, '👟', '#eceff3'], [/sac\b/, '👜', '#f3e6d8'],
-  [/riz/, '🍚', '#f4f1e4'], [/pain/, '🍞', '#f8ead0'], [/viande|poulet/, '🍗', '#f6dfd6'], [/poisson/, '🐟', '#dff1f7'],
-  [/boisson|jus|soda|coca/, '🥤', '#f8dada'], [/eau/, '💧', '#dcefff'], [/lait/, '🥛', '#eef3f8'],
-  [/huile/, '🫒', '#eef3d2'], [/sucre|bonbon/, '🍬', '#ffe3ec'], [/fruit|mangue|banane|orange/, '🍌', '#fff4c7'],
-  [/legume|tomate|oignon/, '🍅', '#ffe0dc'], [/savon|lessive/, '🧼', '#dcf5ee'],
-  [/telephone|chargeur|ecouteur/, '📱', '#e4e6ff'], [/nourriture|aliment|pate|biscuit/, '🍲', '#fdebd3']
-];
-async function shrink(file) {
+// Produits reconnus : noms | photo dans images/ | dessin si pas de photo | couleurs de cette photo | f = aliment de marque possible
+const PRODUCTS = `bougie,chandelle,cierge|bougie|🕯️|blanc
+oeuf,plateau d oeuf,plateau oeuf|oeuf|🥚
+riz|riz|🍚|blanc|f
+haricot,niebe,benga|haricot|🫘||f
+haricot vert||🫛
+petit pois,pois||🫛||f
+arachide,cacahuete|arachide|🥜||f
+pate d arachide,pate arachide,beurre d arachide||🥜||f
+pomme de terre,pdt|pomme-de-terre|🥔
+patate,patate douce|patate-douce|🍠
+igname,manioc,taro,attieke||🍠
+frite||🍟
+sel,sel fin,gros sel|sel|🧂|blanc|f
+sucre|sucre|🍚|blanc|f
+cafe,nescafe|cafe|☕|noir|f
+the,the vert,lipton|the|🍵|vert|f
+infusion,kinkeliba,bissap||🍵||f
+lait,lait liquide|lait|🥛|blanc|f
+lait en poudre,lait poudre,lait concentre||🥛||f
+eau,eau minerale,bouteille d eau|eau|💧||f
+jus,jus d orange,jus orange,jus de fruit,nectar,cocktail|jus|🧃|orange|f
+huile,huile vegetale|huile|🛢️|jaune|f
+huile rouge,huile de palme||🛢️
+huile de coco,huile coco|huile-coco|🥥|blanc
+huile moteur,huile de moteur,huile a moteur,lubrifiant,huile 2t,huile 4t|huile-moteur|🛢️
+spaghetti,pate alimentaire|spaghetti|🍝||f
+macaroni,coquillette,penne,couscous|macaroni|🍝||f
+pate||🍝||f
+vermicelle,nouille,indomie||🍜||f
+biscuit,gaufrette,cookie,galette|biscuit|🍪||f
+pain,baguette|pain|🥖
+croissant,viennoiserie,brioche||🥐||f
+gateau,cake,patisserie|gateau|🍰|noir
+beignet,donut||🍩
+pizza||🍕
+sandwich,hamburger,burger,chawarma||🍔
+miel|miel|🍯||f
+savon,savonnette|savon|🧼|orange
+savon liquide,gel douche|gel-mains|🧴
+lessive,savon en poudre,savon poudre,omo,detergent,poudre a laver|lessive|🧺
+liquide vaisselle|liquide-vaisselle|🧴
+javel,eau de javel,desinfectant,crezyl||🧴
+eponge,paille de fer,paille fer||🧽
+brosse||🪥
+dentifrice,pate dentifrice|dentifrice|🪥
+brosse a dent|brosse-a-dents|🪥
+shampoing,shampooing,apres shampoing|shampoing|🧴
+lait de corps,lait corporel,lotion,creme corporelle,lait de toilette,creme hydratante|lait-de-corps|🧴
+pommade,vaseline,beurre de karite,karite,cosmetique||🧴
+creme||🧴
+parfum,eau de toilette,eau de parfum,encens||🌸
+deodorant,desodorisant|desodorisant|🌸
+gel hydroalcoolique,gel antiseptique,gel main|gel-mains|🧴
+couche,couche bebe,pampers|couche|👶|blanc
+biberon,tetine,lait bebe||🍼
+papier toilette,papier hygienique,ph,lotus|papier-toilette|🧻|blanc
+mouchoir,papier mouchoir,kleenex|mouchoir|🤧
+serviette hygienique,protege slip,tampon hygienique||🩸
+lingette|lingette|🧻
+coton||☁️
+coton tige|coton-tige|☁️
+preservatif,capote||🛡️
+rasoir,lame,lame de rasoir,gillette|rasoir|🪒
+brosse a cheveux,peigne|brosse-cheveux|💇
+meche,perruque,tissage,greffage,cheveux,postiche||💇
+rouge a levre,gloss,maquillage,fard,mascara,fond de teint|rouge-a-levres|💄
+vernis,vernis a ongle|vernis|💅
+balai|balai|🧹
+raclette,pelle||🧹
+serpilliere|serpilliere|🧹
+poubelle|poubelle|🗑️|gris
+sac poubelle|sac-poubelle|🗑️|noir
+sachet,sachet plastique,sac plastique,emballage|sachet|🛍️|blanc
+seau,bassine,bidon,cuvette,gobelet plastique seau,puisette,jerrican||🪣
+ampoule|ampoule|💡|blanc
+lampe,lampe de chevet,lampadaire|lampe|💡|blanc
+torche,lampe torche,lampe de poche,lampe solaire|torche|🔦|noir
+panneau solaire,plaque solaire,solaire||☀️
+pile|pile|🔋
+batterie||🔋
+chargeur,tete chargeur,adaptateur|chargeur|🔌|blanc
+cable,cable usb,cordon,cable chargeur|cable|🔌|noir
+ecouteur,airpod,kit pieton|ecouteur|🎧|bleu
+casque,casque audio,casque bluetooth|casque-audio|🎧|noir
+casque moto,casque de moto,casque de chantier||🪖
+enceinte,haut parleur,baffle,sono,bluetooth|enceinte|🔊|noir
+radio,poste radio,micro||📻
+telephone,portable,smartphone,iphone,samsung,tecno,itel,infinix,redmi,xiaomi||📱
+coque,pochette telephone,etui,protege ecran,film ecran,antichoc||📱
+carte sim,puce,puce sim||📶
+credit,credit telephonique,recharge,unite||📶
+carte memoire|carte-memoire|💾
+cle usb,disque dur|cle-usb|💾
+power bank,powerbank,batterie externe|powerbank|🔋|bleu
+ordinateur,laptop,pc,ordinateur portable,tablette||💻
+clavier|clavier|⌨️|noir
+souris|souris|🖱️|noir
+imprimante,cartouche,encre,toner||🖨️
+television,tele,tv,televiseur,ecran,decodeur|tele|📺
+antenne,parabole,modem,routeur,wifi||📡
+camera,appareil photo||📷
+trepied|trepied|📷
+console,manette,jeu video||🎮
+ventilateur,ventilo|ventilateur|🌀|noir
+climatiseur,split,clim|climatiseur|❄️|blanc
+refrigerateur,frigo,congelateur|frigo|🧊|noir
+machine a laver|machine-a-laver|🧺
+micro onde|micro-ondes|♨️|noir
+bouilloire|bouilloire|🫖|noir
+mixeur,mixer,blender,moulinette,robot|mixeur|🥤|noir
+grille pain|grille-pain|🍞|noir
+fer a repasser,fer repasser||👔
+rechaud,cuisiniere,foyer,fourneau,plaque chauffante||🍳
+gaz,bouteille de gaz,bonbonne,gaz butane||🔥
+multiprise,prise,interrupteur,disjoncteur|multiprise|🔌|blanc
+rallonge|rallonge|🔌|orange
+fil electrique,fil,gaine||🧵
+montre|montre|⌚|noir,blanc
+horloge,pendule,reveil|horloge|🕐|noir,blanc
+lunette,lunette de soleil|lunettes|🕶️
+bague,alliance|bague|💍|or,dore
+collier,chaine,chainette|collier|📿|argent
+boucle,boucle d oreille,boucle oreille|boucles|💎|or,dore
+bracelet,gourmette|bracelet|📿|or,dore
+bijou,perle,chapelet,or||💎
+portefeuille,porte monnaie,porte carte|portefeuille|👛|noir
+ceinture|ceinture|👖|noir
+cahier,bloc note,agenda,carnet,registre|cahier|📓
+livre,bible,coran,roman,bd,annale||📚
+stylo,bic|stylo|🖊️|noir
+crayon,gomme,taille crayon,ardoise,craie||✏️
+crayon de couleur,crayon couleur,feutre|crayon-couleur|🖍️
+marqueur|marqueur|🖊️|noir
+regle,boite mathematique,ensemble geometrique,equerre,compas|geometrie|📐
+ciseau,ciseaux|ciseaux|✂️|noir
+colle|colle|🧴|blanc
+scotch,ruban adhesif,adhesif|scotch|📦
+agrafeuse,agrafe|agrafeuse|📎|noir
+calculatrice,calculette|calculatrice|🧮|noir
+enveloppe|enveloppe|✉️|blanc
+papier,rame,ramette,ramette de papier,papier a4,papier rame|ramette|📄|blanc
+chemise cartonnee,classeur,fourniture,fourniture scolaire,sous chemise||🗂️
+cartable,sac a dos,sac ecole,sac d ecole,sac scolaire|cartable|🎒|bleu
+sac,sac a main,sacoche,pochette|sac-a-main|👜|marron
+valise,sac de voyage,malle|valise|🧳|bleu
+parapluie,parasol|parapluie|☂️|noir
+tissu,rouleau,rouleau de tissu,bazin,popeline,wax,pagne,etoffe,faso danfani,danfani,kente|tissu|🧵
+fil a coudre,aiguille,bouton,fermeture,mercerie||🧵
+machine a coudre||🪡
+drap,parure|drap|🛏️|violet
+couverture|couverture|🛏️|beige
+coussin,oreiller|coussin|🛋️|gris
+matelas|matelas|🛏️|blanc
+moustiquaire||🦟
+rideau|rideau|🪟|gris
+nappe|nappe|🍽️|rouge
+serviette,serviette de bain,serviette bain,essuie main|serviette|🛁|beige
+tapis,moquette,natte,tapis de priere|tapis|🧶|rouge
+t shirt,tshirt,tee shirt,tricot,maillot,debardeur|tshirt|👕|noir
+polo,lacoste|polo|👕|noir
+chemise,chemisier|chemise|👔|blanc
+robe|robe|👗
+jupe|jupe|👗|bleu
+boubou,ensemble,tenue,uniforme,basin,abaya,hijab,voile,kaftan,caftan,djellaba||🧥
+foulard,echarpe,cheche|foulard|🧣|beige
+jean,pantalon jean|jean|👖|bleu
+pantalon,jogging,survetement,legging|pantalon|👖|bleu,noir
+short,culotte courte,bermuda|short|🩳|noir
+pull,pullover,sweat,sweet|pull|👕|bleu
+veste,blouson,manteau,costume,jaquette|veste|🧥|bleu
+slip,culotte,calecon,boxer,string,sous vetement||🩲
+soutien gorge,soutien,brassiere||👙
+vetement,habit,friperie,layette,body||👕
+cravate,noeud papillon||👔
+casquette|casquette|🧢|noir
+chapeau,bonnet||👒
+chaussette,bas,collant|chaussette|🧦|noir
+chaussure,soulier,mocassin|chaussure|👞|beige
+basket,tennis,sneaker,crampon|basket|👟|noir
+sandale,nu pied|sandale|👡|noir
+tapette,claquette,tongs,tong,babouche,lape|claquette|🩴|noir
+talon,chaussure talon,chaussure a talon,chaussure femme,escarpin,ballerine|talon|👠|rose
+botte,bottine|botte|🥾|noir
+gant|gant|🧤
+chaise,tabouret,fauteuil,banc|chaise|🪑|gris
+table,table basse|table|🪑|marron
+bureau,table de bureau|bureau|🪑|marron
+lit|lit|🛏️
+canape,salon,divan|canape|🛋️
+armoire,commode,etagere,placard,meuble||🗄️
+miroir,glace miroir,retroviseur|miroir|🪞
+cintre|cintre|👔|noir
+panier,corbeille|panier|🧺
+assiette,plat,vaisselle|assiette|🍽️|blanc
+gobelet,verre,verre jetable|gobelet|🥤
+tasse,mug|tasse|☕|vert
+cuillere,couvert,louche|cuillere|🥄
+fourchette|fourchette|🍴
+couteau,machette|couteau|🔪|noir
+poele|poele|🍳
+marmite,casserole,cocotte,ustensile|marmite|🍲
+thermos|thermos|🫖
+gourde|gourde|🥤|gris
+glaciere||🧊
+mortier,pilon,tamis,passoire||🥣
+charbon,charbon de bois|charbon|🪨|noir
+bois,fagot,planche,contreplaque,chevron||🪵
+allumette,briquet||🔥
+petrole,essence,gasoil,carburant||⛽
+insecticide,raid,anti moustique,spirale,moustique||🦟
+cadenas,serrure,cle|cadenas|🔒|or,dore
+corde,ficelle|corde|🪢|noir
+tuyau|tuyau|🚿|vert,jaune
+robinet,plomberie,pvc,lavabo,douche||🚰
+wc,toilette,cuvette wc||🚽
+marteau|marteau|🔨
+tournevis|tournevis|🪛|noir
+perceuse|perceuse|🪛
+pince,tenaille,cle a molette,cle plate|pince|🔧
+scie,meuleuse|scie|🪚
+metre,metre ruban|metre|📏|jaune
+outil,outillage,clou,vis,boulon,ecrou,quincaillerie,cheville||🔩
+ciment,cpj,sable,gravier,chaux||🧱
+brique,parpaing,carreau,carrelage,tuile||🧱
+fer,fer a beton,tole,tube,acier,corniere||🏗️
+porte,fenetre||🚪
+peinture,pinceau,diluant||🎨
+brouette,pioche,houe,daba,rateau||⛏️
+engrais,uree,npk,semence,graine||🌱
+plante,fleur||🌸
+aliment,tourteau,aliment volaille,aliment betail||🌾
+moto,mobylette,scooter,jakarta,tricycle||🏍️
+velo,bicyclette||🚲
+voiture,vehicule,auto||🚗
+pneu,chambre a air,jante||🛞
+piece,bougie moto,frein,plaquette,filtre,amortisseur,roulement,phare||⚙️
+jouet,poupee,jeu,peluche||🧸
+ballon,ballon de foot,ballon foot|ballon|⚽
+ballon de basket,ballon basket|basketball|🏀
+haltere|haltere|🏋️
+bonbon,sucette,chewing gum,chewing,caramel|sucette|🍭
+chocolat||🍫||f
+pate a tartiner,chocoleca,nutella|pate-a-tartiner|🍫||f
+cacao,chocolat en poudre|cacao|🍫||f
+chips|chips|🥔||f
+pop corn,popcorn||🍿||f
+glace,creme glacee|glace|🍦||f
+glacon||🧊
+yaourt,degue,yogourt|yaourt|🥣|blanc|f
+fromage|fromage|🧀||f
+beurre,margarine||🧈||f
+confiture|confiture|🍓|rouge|f
+mayonnaise|mayonnaise|🥚||f
+ketchup|ketchup|🍅|rouge|f
+moutarde||🌭||f
+vinaigre|vinaigre|🍶|blanc|f
+bouillon,cube,cube maggi,bouillon cube,jumbo,arome||🧂||f
+soumbala,epice,condiment,assaisonnement,feuille de laurier,thym||🌿
+poivre|poivre|🌶️|noir
+piment,piment en poudre|piment|🌶️|rouge
+cannelle|cannelle|🌿
+bicarbonate,levure|bicarbonate|🥄
+tomate concentree,concentre de tomate,tomate en boite,tomate boite,pate de tomate,double concentre|tomate-concentree|🥫||f
+conserve,boite de conserve||🥫||f
+sardine,thon,maquereau||🐟||f
+poisson,poisson sec,tilapia,carpe,capitaine,crevette||🐟
+poulet,pintade,volaille,coq,poule||🍗
+viande,boeuf,mouton,saucisse,brochette,foie||🥩
+farine,farine de ble,semoule,ble|farine|🌾|blanc|f
+mais,farine de mais,epi de mais||🌽|blanc
+mil,sorgho,petit mil,fonio,sesame,soja||🌾
+cereale,corn flakes,cornflakes,flocon|cereale|🥣||f
+bouillie,cerelac||🥣||f
+lentille|lentille|🫘||f
+datte|datte|🌴||f
+raisin sec|raisin-sec|🍇||f
+raisin||🍇
+noix de cajou,cajou,anacarde|cajou|🥜||f
+amande|amande|🥜||f
+coco,noix de coco||🥥
+cola,noix de cola||🌰
+banane,plantain|banane|🍌|jaune
+orange,mandarine,clementine|orange|🍊
+mangue|mangue|🥭|vert
+pomme|pomme|🍎|rouge
+ananas|ananas|🍍
+pasteque|pasteque|🍉|vert
+melon||🍈
+avocat|avocat|🥑
+citron|citron|🍋|jaune
+papaye|papaye|🥭|vert,jaune
+fraise||🍓
+goyave,poire||🍐
+fruit||🍎
+oignon,echalote|oignon|🧅
+tomate,tomate fraiche|tomate|🍅|rouge
+carotte|carotte|🥕|orange
+chou|chou|🥬|vert
+salade,laitue,epinard,oseille,feuille||🥬
+ail|ail|🧄|blanc
+gingembre|gingembre|🫚
+poivron|poivron|🫑|vert
+concombre|concombre|🥒|vert
+aubergine|aubergine|🍆|violet
+courgette|courgette|🥒|vert
+gombo,legume||🥬
+soda,sucrerie,boisson gazeuse,fanta,coca,coca cola,pepsi,canette|soda|🥤||f
+limonade,sprite|limonade|🥤||f
+boisson,boisson energisante,energy||🥤||f
+biere,brakina,castel,beaufort,guinness,dolo||🍺||f
+vin|vin|🍷|rouge|f
+liqueur,whisky,champagne,pastis,gin,vodka||🥃||f
+cigarette,tabac,chicha||🚬
+paracetamol,doliprane,efferalgan|paracetamol|💊
+ibuprofene|ibuprofene|💊
+vitamine|vitamine|💊
+sirop,sirop toux|sirop|🍯
+medicament,comprime,pharmacie,pilule||💊
+bande,pansement,compresse,sparadrap|bande|🩹
+masque||😷
+seringue,thermometre,tensiometre||🩺
+instrument,guitare,tam tam,djembe||🪘
+cadeau,emballage cadeau||🎁
+ballon gonflable,decoration,guirlande||🎈
+cadre,tableau,photo||🖼️
+drapeau||🚩
+pet,croquette||🐶
+nourriture,repas,plat cuisine||🍲`.split('\n').map(line => {
+  const [names, photo, icon, tints = '', food] = line.split('|');
+  // Pluriel accepté sur chaque mot
+  const words = names.split(',').map(w => w.split(' ').map(x => x + '(?:s|x)?').join(' +')).sort((a, b) => b.length - a.length);
+  return { words: new RegExp('\\b(?:' + words.join('|') + ')\\b'), photo, icon, tints: tints.split(',').filter(Boolean), food: !!food };
+});
+// Photos blanches que l’application teinte dans la couleur demandée
+const DYED = ['tissu', 'serviette', 'cartable', 'casquette', 'foulard', 'basket', 'coussin'];
+
+// Nom sans accents ni ponctuation
+const simple = name => plain(name.replace(/œ/gi, 'oe')).replace(/[^a-z0-9]/g, ' ');
+// « Sac de riz » est du riz : l’emballage ne compte pas
+const PACK = /\b(?:sacs?|paquets?|cartons?|boites?|bouteilles?|bidons?|sachets?|pots?|kilos?|kgs?|tas|lots?|douzaines?|plaquettes?|casiers?) +(?:de |d )(?! *(?:voyage|ecole|main|dos))/g;
+// Le premier produit cité l’emporte (« jus d’orange » est un jus), puis le nom le plus long
+function recognise(n) {
+  const find = text => {
+    let best = null;
+    for (const p of PRODUCTS) {
+      const m = p.words.exec(text);
+      if (m && (!best || m.index < best.at || (m.index === best.at && m[0].length > best.text.length))) best = { ...p, at: m.index, text: m[0] };
+    }
+    return best;
+  };
+  return find(n.replace(PACK, t => ' '.repeat(t.length))) || find(n);
+}
+
+// whole : garde l’emballage entier sur fond blanc au lieu de recadrer
+async function shrink(file, whole) {
   const image = await createImageBitmap(file);
-  const side = Math.min(image.width, image.height);
+  const side = Math[whole ? 'max' : 'min'](image.width, image.height);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 200;
-  canvas.getContext('2d').drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 200, 200);
+  const pen = canvas.getContext('2d');
+  pen.fillStyle = '#fff'; pen.fillRect(0, 0, 200, 200);
+  const k = 200 / side;
+  pen.drawImage(image, (200 - image.width * k) / 2, (200 - image.height * k) / 2, image.width * k, image.height * k);
   return canvas.toDataURL('image/jpeg', 0.7);
 }
 
@@ -583,7 +927,7 @@ function colorsIn(n) {
 // Dessins qui prennent la couleur du nom : "F" est remplacé par la couleur
 const SHAPES = [
   [/pantalon|jean|culotte|short/, '<path fill="F" d="M14 6h20l4 36h-10l-4-24-4 24H10z"/><path d="M14 11h20M24 11v7"/>'],
-  [/chemise|t-?shirt|vetement|habit|polo|maillot|pull|veste/, '<path fill="F" d="M17 7L5 14l4 9 5-2v20h20V21l5 2 4-9-12-7c-2 5-12 5-14 0z"/>'],
+  [/chemise|t[- ]?shirt|tee shirt|tricot|vetement|habit|polo|maillot|pull|veste/, '<path fill="F" d="M17 7L5 14l4 9 5-2v20h20V21l5 2 4-9-12-7c-2 5-12 5-14 0z"/>'],
   [/robe|boubou|jupe/, '<path fill="F" d="M17 5l2 6h10l2-6 3 3-3 13 8 21H9l8-21-3-13z"/><path d="M17 21h14M20 27l-3 14M28 27l3 14"/>'],
   [/tissu|rouleau|pagne|bazin|foulard|voile|drap|rideau|serviette/, '<path fill="F" d="M9 14v24c0 3 4 5 8 5h23V17H17z"/><ellipse fill="F" cx="17" cy="12" rx="8" ry="6"/><path fill="F" d="M17 6h20c5 0 5 11 3 11H19"/><path d="M17 9c-5 0-5 6 0 6s5-4 1-4M24 23v14M32 23v14"/>'],
   [/chaussure|basket|sandale/, '<path fill="F" d="M5 15c5 4 10 3 13-2l11 11c3 3 14 2 14 9v3H5z"/><path fill="#fff" d="M5 34h38v5H5z"/><path d="M19 21l4-3M23 25l4-3"/>'],
@@ -597,7 +941,6 @@ const SHAPES = [
   [/parfum|cosmetique|pommade|huile|boisson|jus|soda|biere|vin\b/, '<path fill="#eceff3" d="M19 3h10v7H19z"/><path fill="F" d="M20 10h8v5c6 3 7 6 7 10v15c0 2-1 4-4 4H17c-3 0-4-2-4-4V25c0-4 1-7 7-10z"/><path fill="#fff" d="M13 26h22v9H13z"/>'],
   [/savon/, '<rect fill="F" x="4" y="16" width="40" height="22" rx="9"/><rect fill="none" x="11" y="21" width="26" height="12" rx="6"/><path fill="#fff" d="M36 8a3 3 0 100 .1zM27 6a2 2 0 100 .1z"/>']
 ];
-const BOX = '<path fill="F" d="M5 15l19-9 19 9v20l-19 9-19-9z"/><path d="M5 15l19 9 19-9M24 24v20M14 11l19 9"/>';
 let paints = 0;
 function drawing(shape, [a, b = a]) {
   const id = 'paint' + ++paints;
@@ -607,128 +950,73 @@ function drawing(shape, [a, b = a]) {
     + shape.replaceAll('"F"', `"url(#${id})"`) + '</g></svg>';
 }
 
+// Ordre : photo du commerçant, photo du produit si la couleur du nom est respectée, dessin coloré, puis invitation à ajouter une photo
 function picture(name, photo) {
-  if (photo && photo !== NO_PHOTO) {
-    const img = document.createElement('img');
-    img.src = photo; img.alt = ''; img.className = 'pic'; img.style.objectFit = 'cover';
-    return img;
-  }
-  const n = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const [colors, rest] = colorsIn(n);
-  const match = (list, text) => list.find(([words]) => new RegExp('\\b(?:' + words.source + ')').test(text));
-  const named = match(PICS, rest);
-  // « Orange » ou « Crème » seuls sont des produits, pas des couleurs
-  const found = named || match(PICS, n);
-  const box = document.createElement('div'); box.className = 'pic';
-  if (colors.length && (named || !found)) {
-    const shape = match(SHAPES, rest);
-    if (shape || !named) {
-      box.innerHTML = drawing(shape ? shape[1] : BOX, colors);
+  const show = src => el('img', { src, alt: '', className: 'pic', style: 'object-fit:cover' });
+  if (photo && photo !== NO_PHOTO) return show(photo);
+  const n = simple(name);
+  const p = recognise(n);
+  const blank = p ? n.slice(0, p.at) + ' '.repeat(p.text.length) + n.slice(p.at + p.text.length) : n;
+  const [colors] = colorsIn(blank);
+  const box = el('div', { className: 'pic' });
+  const draw = () => {
+    const shape = colors.length && p && SHAPES.find(([words]) => new RegExp('\\b(?:' + words.source + ')').test(p.text));
+    if (shape) {
+      box.innerHTML = drawing(shape[1], colors);
       box.style.background = colors.includes('#ffffff') ? '#d5deee' : mix(colors[0], 255, .85);
+    } else if (p) {
+      box.textContent = p.icon;
+      box.style.background = colors[0] || '#e8eefb';
     } else {
-      box.textContent = named[1];
-      box.style.background = colors[0];
+      box.classList.add('ask');
+      box.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photo';
     }
     return box;
+  };
+  if (!p?.photo || photo === NO_PHOTO) return draw();
+  if (colors.length && DYED.includes(p.photo)) {
+    const src = 'images/blanc-' + p.photo + '.webp';
+    const dye = el('i');
+    dye.style.cssText = `background:linear-gradient(90deg,${colors[0]} 50%,${colors[1] || colors[0]} 50%);-webkit-mask:url(${src}) center/100%;mask:url(${src}) center/100%`;
+    box.classList.add('dyed');
+    box.style.background = colors.includes('#ffffff') ? '#d5deee' : '#fff';
+    box.append(el('img', { src, alt: '', onerror: () => { box.classList.remove('dyed'); draw(); } }), dye);
+    return box;
   }
-  box.textContent = found ? found[1] : '📦';
-  box.style.background = found ? found[2] : '#e8eefb';
-  return box;
+  if (colors.length && !(colors.length === 1 && p.tints.some(t => colorsIn(t)[0][0] === colors[0]))) return draw();
+  const img = show('images/' + p.photo + '.jpg');
+  // Photo pas encore gardée sur le téléphone et pas d’Internet : dessin
+  img.onerror = () => { if (img.dataset.pic) box.dataset.pic = img.dataset.pic; img.replaceWith(draw()); };
+  return img;
 }
 
-// ---- Photos trouvées toutes seules, d’après le nom (images libres de droits) ----
+// ---- Photos des produits de marque, cherchées toutes seules d’après le nom (Open Food Facts, images libres) ----
 // Valeur gardée quand le commerçant retire la photo : l’application n’en cherche plus
 const NO_PHOTO = 'data:image/jpeg;base64,';
-// Mots français → recherche en anglais (les banques d’images sont surtout en anglais)
-const WORDS = [
-  [/charbon/, 'charcoal'], [/bois/, 'firewood'], [/gaz\b/, 'gas cylinder'], [/oeufs?\b/, 'eggs'], [/mais\b/, 'corn'], [/mil\b/, 'millet'], [/sorgho/, 'sorghum'],
-  [/haricots? verts?/, 'green beans'], [/haricot|niebe/, 'beans'], [/arachide|cacahuete/, 'peanuts'], [/igname/, 'yam'], [/patate/, 'sweet potato'], [/pommes? de terre/, 'potatoes'], [/pommes?\b/, 'apple'],
-  [/sel\b/, 'salt'], [/cafe\b/, 'coffee'], [/the\b/, 'tea'], [/glace/, 'ice cream'], [/biere/, 'beer'], [/vin\b/, 'wine'], [/parfum/, 'perfume'], [/pommade|creme/, 'cream jar'],
-  [/cahier/, 'notebook'], [/livre/, 'book'], [/stylo/, 'pen'], [/crayon/, 'pencil'], [/ampoule/, 'light bulb'], [/lampe/, 'lamp'], [/piles?\b/, 'battery'], [/batterie/, 'battery'],
-  [/montre/, 'watch'], [/lunette/, 'glasses'], [/moto/, 'motorcycle'], [/velo/, 'bicycle'], [/ciment/, 'cement'], [/brique/, 'brick'], [/peinture/, 'paint'], [/marteau/, 'hammer'],
-  [/jouet/, 'toy'], [/ordinateur/, 'laptop'], [/pantalon/, 'trousers'], [/jean/, 'jeans'], [/t-?shirt/, 't-shirt'], [/chemise/, 'shirt'], [/robe/, 'dress'], [/jupe/, 'skirt'],
-  [/pagne|bazin/, 'african fabric'], [/tissu|rouleau/, 'fabric'], [/foulard/, 'scarf'], [/serviette/, 'towel'], [/basket/, 'sneakers'], [/sandale/, 'sandals'], [/chaussure/, 'shoes'],
-  [/sacs?\b/, 'handbag'], [/valise/, 'suitcase'], [/riz\b/, 'rice'], [/pain\b/, 'bread'], [/viande/, 'meat'], [/poulet/, 'chicken'], [/poisson/, 'fish'], [/jus\b/, 'juice'], [/soda|boisson/, 'soda'],
-  [/eau\b/, 'water bottle'], [/lait\b/, 'milk'], [/huile/, 'oil bottle'], [/sucre/, 'sugar'], [/bonbon/, 'candy'], [/mangue/, 'mango'], [/banane/, 'banana'], [/oranges?\b/, 'orange fruit'],
-  [/tomate/, 'tomato'], [/oignon/, 'onion'], [/savon/, 'soap'], [/lessive/, 'detergent'], [/chargeur/, 'charger'], [/ecouteur/, 'earphones'], [/telephone/, 'phone'], [/biscuit/, 'biscuits'], [/pates\b/, 'pasta']
-].map(([words, en]) => [new RegExp('\\b(?:' + words.source + ')'), en]);
-const TINTS = [[/vert/, 'green'], [/rouge|bordeaux/, 'red'], [/bleu|marine/, 'blue'], [/jaune/, 'yellow'], [/noir/, 'black'], [/blanc/, 'white'], [/gris/, 'grey'],
-  [/orange/, 'orange'], [/rose|fuchsia/, 'pink'], [/violet|mauve/, 'purple'], [/marron|brun/, 'brown'], [/beige/, 'beige']];
-const tokens = text => plain(String(text || '')).split(/[^a-z0-9]+/).filter(w => w.length > 2 && !/^(les?|des|une?|avec|pour|sans|\d+(g|kg|ml|cl|l)?)$/.test(w));
-const fits = (wanted, text) => { const have = tokens(text); return wanted.length > 0 && wanted.every(w => have.some(h => h === w || h === w + 's' || h + 's' === w)); };
+const SMALL_WORDS = /^(les?|des|une?|avec|pour|sans|petite?|grande?|moyen|gros|sac|paquet|boite|carton|bouteille|sachet|bidon|qualite|local|importe|poudre|liquide|\d+\w{0,2})$/;
+const tokens = text => simple(String(text || '')).split(/ +/).filter(w => w.length > 2 && !SMALL_WORDS.test(w));
+const fits = (wanted, text) => { const have = tokens(text); return wanted.every(w => have.some(h => h === w || h === w + 's' || h + 's' === w)); };
 
 async function download(url) {
   const r = await fetch(url, { signal: AbortSignal.timeout?.(12000) });
   if (!r.ok) throw new Error('image ' + r.status);
   return r;
 }
-const SOURCES = {
-  // Produits de marque (emballages)
-  async food(q) {
-    const r = await (await download('https://world.openfoodfacts.org/cgi/search.pl?json=1&page_size=10&fields=product_name,brands,image_front_small_url&search_terms=' + encodeURIComponent(q))).json();
-    return r.products.map(x => [x.image_front_small_url, x.product_name + ' ' + x.brands]);
-  },
-  // Domaine public seulement : aucun nom d’auteur à afficher
-  async openverse(q) {
-    const r = await (await download('https://api.openverse.org/v1/images/?license=cc0,pdm&page_size=10&q=' + encodeURIComponent(q))).json();
-    return r.results.map(x => [x.thumbnail, x.title + ' ' + (x.tags || []).map(t => t.name).join(' ')]);
-  },
-  async commons(q) {
-    const r = await (await download('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url&iiurlwidth=330&gsrsearch='
-      + encodeURIComponent(q + ' filetype:bitmap haslicense:unrestricted'))).json();
-    return Object.values(r.query?.pages || {}).sort((a, b) => a.index - b.index).map(x => [x.imageinfo?.[0].thumburl, x.title.replace(/^File:|\.\w+$/g, '')]);
-  }
-};
-
-// Vrai si la couleur demandée occupe une bonne part de l’image
-async function showsColor(blob, hex) {
-  const hsl = (r, g, b) => {
-    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 510;
-    const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    return [h * 60, max ? d / max : 0, l];
-  };
-  const [h, s, l] = hsl(...[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)));
-  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 24;
-  const c = canvas.getContext('2d'); c.drawImage(await createImageBitmap(blob), 0, 0, 24, 24);
-  const d = c.getImageData(0, 0, 24, 24).data;
-  let same = 0;
-  for (let i = 0; i < d.length; i += 4) {
-    const [h2, s2, l2] = hsl(d[i], d[i + 1], d[i + 2]);
-    const turn = Math.abs(h - h2);
-    if (s < .2 ? s2 < .25 && Math.abs(l - l2) < .25 : s2 > .25 && l2 > .08 && Math.min(turn, 360 - turn) < 25) same++;
-  }
-  return same / 576 > .2;
+// Cherche seulement si le nom contient une marque ou un mot inconnu
+function brandWords(name) {
+  const n = simple(name);
+  const p = recognise(n);
+  const extra = tokens(p ? colorsIn(n.replace(p.text, ' '))[1] : n);
+  return extra.length && (!p || p.food) ? tokens(n) : [];
 }
-
-// Renvoie une photo, ou null si rien ne correspond vraiment au nom
+// Renvoie une photo, ou null si aucun produit ne porte vraiment ce nom
 async function findPhoto(name) {
-  const n = plain(name);
-  const [colors, rest] = colorsIn(n);
-  const known = WORDS.find(([w]) => w.test(rest)) || WORDS.find(([w]) => w.test(n));
-  const extra = known ? tokens(rest.replace(known[0], ' ')) : tokens(rest);
-  const tries = [];
-  // Un mot inconnu est souvent une marque : on exige que tout le nom corresponde
-  if (extra.length) tries.push(['food', tokens(rest).join(' '), tokens(rest)]);
-  if (known) {
-    const tint = colors.length ? TINTS.find(([w]) => w.test(n))?.[1] : null;
-    const q = (tint && !known[1].includes(tint) ? tint + ' ' : '') + known[1];
-    tries.push(['openverse', q, tokens(known[1])], ['commons', q, tokens(known[1])]);
-  } else tries.push(['commons', tokens(rest).join(' '), tokens(rest)]);
-  let failed = null;
-  for (const [source, q, wanted] of tries) {
-    if (!wanted.length) continue;
-    try {
-      const hits = (await SOURCES[source](q)).filter(([url, text]) => url && fits(wanted, text)).slice(0, 4);
-      for (const [url] of hits) {
-        const blob = await (await download(url)).blob().catch(() => null);
-        if (!blob || (colors.length && known && !(await showsColor(blob, colors[0])))) continue;
-        const photo = await shrink(blob);
-        if (photo.length < 60000) return photo;
-      }
-    } catch (error) { failed = error; }
-  }
-  if (failed) throw failed;
-  return null;
+  const wanted = brandWords(name);
+  const r = await (await download('https://world.openfoodfacts.org/cgi/search.pl?json=1&page_size=10&fields=product_name,brands,image_front_small_url&search_terms=' + encodeURIComponent(wanted.join(' ')))).json();
+  const hit = r.products.find(x => x.image_front_small_url && fits(wanted, x.product_name + ' ' + x.brands));
+  if (!hit) return null;
+  const photo = await shrink(await (await download(hit.image_front_small_url)).blob(), true);
+  return photo.length < 60000 ? photo : null;
 }
 
 // Une recherche à la fois, sans gêner le commerçant. Hors ligne, elle se fera au retour d’Internet.
@@ -739,7 +1027,7 @@ async function addPhotos() {
   searching = true;
   try {
     let p;
-    while (navigator.onLine && orgId && (p = products.find(x => x.photo === null && !searched().includes(x.id + x.name)))) {
+    while (navigator.onLine && orgId && (p = products.find(x => x.photo === null && brandWords(x.name).length && !searched().includes(x.id + x.name)))) {
       const photo = await findPhoto(p.name);
       if (photo) {
         // « photo vide » : ne remplace jamais une photo ajoutée entre-temps par le commerçant
@@ -752,7 +1040,7 @@ async function addPhotos() {
         }
       }
       localStorage.setItem('kod-photos', JSON.stringify([...searched(), p.id + p.name].slice(-2000)));
-      await new Promise(done => setTimeout(done, 4000));
+      await new Promise(done => setTimeout(done, 7000));
     }
   } catch (error) { /* banque d’images indisponible : nouvel essai à la prochaine ouverture */ }
   searching = false;
@@ -824,10 +1112,32 @@ const isLow = p => stockOf(p) <= Number(p.low_stock_threshold);
 const stockPill = p => el('span', { className: 'pill' + (stockOf(p) <= 0 ? ' bad' : isLow(p) ? ' warn' : ''),
   textContent: stockOf(p) <= 0 ? 'Épuisé' : isLow(p) ? 'Faible : ' + money(stockOf(p)) : 'Stock : ' + money(stockOf(p)) });
 
+// Produit inconnu : toucher la vignette « Photo » ouvre l’appareil photo ou la galerie
+function askPhoto(p) {
+  const pic = productPic(p);
+  if (pic.classList.contains('ask')) pic.onclick = e => {
+    e.stopPropagation();
+    const input = el('input', { type: 'file', accept: 'image/*', hidden: true });
+    input.onchange = async () => {
+      input.remove();
+      if (!input.files[0]) return;
+      const photo = await shrink(input.files[0]).catch(() => null);
+      if (!photo) return toast('Photo illisible. Essayez une autre.', 'bad');
+      const { error } = await db.from('products').update({ photo }).eq('id', p.id);
+      if (error) return fail(error);
+      toast('Photo ajoutée : ' + p.name, 'ok');
+      loadProducts();
+    };
+    document.body.append(input);
+    input.click();
+  };
+  return pic;
+}
+
 function item(p) {
   const li = el('li');
   li.dataset.low = isLow(p) ? 1 : '';
-  li.append(el('button', { type: 'button', className: 'prod', onclick: () => openProduct(p) }, productPic(p),
+  li.append(el('button', { type: 'button', className: 'prod', onclick: () => openProduct(p) }, askPhoto(p),
     el('div', {}, el('strong', { textContent: p.name }), el('span', { className: 'muted', textContent: money(p.sale_price) + ' FCFA' })), stockPill(p)));
   return li;
 }
@@ -911,7 +1221,7 @@ function openProduct(p) {
     loadProducts();
   };
 
-  const noPic = el('button', { type: 'button', className: 'alt', textContent: 'Retirer la photo', hidden: !p.photo || p.photo === NO_PHOTO });
+  const noPic = el('button', { type: 'button', className: 'alt', textContent: 'Retirer la photo', hidden: p.photo === NO_PHOTO || productPic(p).tagName !== 'IMG' && !productPic(p).classList.contains('dyed') });
   noPic.onclick = async () => {
     noPic.disabled = true;
     const { error } = await db.from('products').update({ photo: NO_PHOTO }).eq('id', p.id);
