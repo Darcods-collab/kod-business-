@@ -63,6 +63,11 @@ nav svg{display:block;margin:0 auto 3px}
 @keyframes float{50%{transform:translateY(-12px)}}
 @keyframes pulse{50%{transform:scale(1.03)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;max-height:340px;overflow:auto;margin-bottom:14px}
+.grid button{margin:0;padding:8px 4px;background:#fff;color:var(--text);border:2px solid var(--line);font-size:12px}
+.grid button[aria-pressed="true"]{border-color:var(--accent);background:#e6efff}
+.grid .pic{float:none;margin:0 auto 4px}
+.grid span{display:block;font-weight:400}
 </style>
 </head>
 <body>
@@ -141,7 +146,7 @@ nav svg{display:block;margin:0 auto 3px}
     <section data-tab="sale" hidden>
       <h3>Nouvelle vente</h3>
       <form id="saleForm">
-        <label for="sprod">Produit</label><select id="sprod" required></select>
+        <input id="sfind" type="search" placeholder="🔍 Rechercher un produit" aria-label="Rechercher un produit à vendre"><div id="grid" class="grid"></div><label for="sprod" hidden>Produit</label><select id="sprod" hidden></select>
         <label for="sqty">Quantité</label><input id="sqty" type="number" min="0.001" step="any" value="1" required>
         <button type="button" id="addCart" class="alt" style="margin-bottom:14px">➕ Ajouter au panier (plusieurs articles)</button>
         <ul id="cart"></ul>
@@ -167,7 +172,7 @@ nav svg{display:block;margin:0 auto 3px}
         <button>Ajouter le produit</button>
       </form>
     </section>
-    <section data-tab="stock" hidden><h3>Mes produits</h3><ul id="list"></ul></section>
+    <section data-tab="stock" hidden><h3>Mes produits</h3><input id="lfind" type="search" placeholder="🔍 Rechercher un produit" aria-label="Rechercher dans le stock"><ul id="list"></ul></section>
   </div>
   <button id="logout" class="alt">Se déconnecter</button>
 </section>
@@ -333,6 +338,8 @@ async function loadProducts() {
     .eq('organization_id', orgId).eq('is_active', true).order('name');
   if (error) return say('Erreur : ' + error.message);
   $('list').replaceChildren(...data.map(item));
+  $('sfind').value = '';
+  filterList();
   products = data;
   const chosen = $('sprod').value;
   $('sprod').replaceChildren(...data.map(p => new Option(p.name, p.id)));
@@ -526,7 +533,25 @@ let cart = [];
 const lineTotal = x => { const p = products.find(p => p.id === x.product); return p ? Math.round(p.sale_price * x.qty * 100) / 100 : 0; };
 const current = () => ({ product: $('sprod').value, qty: Number($('sqty').value) });
 
+function drawGrid() {
+  const chosen = $('sprod').value;
+  const cards = [...$('sprod').options].map(o => products.find(p => p.id === o.value)).filter(Boolean).map(p => {
+    const card = document.createElement('button'); card.type = 'button';
+    card.setAttribute('aria-pressed', p.id === chosen);
+    const name = document.createElement('div'); name.textContent = p.name;
+    const info = document.createElement('span');
+    const stock = Number(p.stock_levels.find(l => l.store_id === storeId)?.quantity ?? 0);
+    info.textContent = money(p.sale_price) + ' F · ' + (stock > 0 ? 'stock ' + stock : 'épuisé');
+    card.append(picture(p.name), name, info);
+    card.onclick = () => { const top = $('grid').scrollTop; $('sprod').value = p.id; updateTotal(); $('grid').scrollTop = top; };
+    return card;
+  });
+  $('grid').replaceChildren(...cards);
+  if (!cards.length) $('grid').textContent = 'Aucun produit.';
+}
+
 function updateTotal() {
+  drawGrid();
   cart = cart.filter(x => products.some(p => p.id === x.product));
   const total = Math.round((cart.length ? cart : [current()]).reduce((t, x) => t + lineTotal(x), 0) * 100) / 100;
   $('total').textContent = money(total);
@@ -549,6 +574,20 @@ function drawCart() {
   updateTotal();
 }
 
+const plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+$('sfind').oninput = () => {
+  const q = plain($('sfind').value.trim());
+  const found = products.filter(p => plain(p.name).includes(q));
+  $('sprod').replaceChildren(...found.map(p => new Option(p.name, p.id)));
+  if (!found.length) $('sprod').append(new Option('Aucun produit trouvé', ''));
+  updateTotal();
+};
+const filterList = () => {
+  const q = plain($('lfind').value.trim());
+  for (const li of $('list').children) li.hidden = !plain(li.querySelector('strong')?.textContent || '').includes(q);
+};
+$('lfind').oninput = filterList;
+
 $('addCart').onclick = () => {
   const x = current();
   if (!x.product || !(x.qty > 0)) return alert('Choisissez un produit et une quantité.');
@@ -562,7 +601,7 @@ $('saleForm').onsubmit = async e => {
   const button = e.submitter;
   button.disabled = true;
   const sale = {
-    p_id: crypto.randomUUID(), p_items: cart.length ? [...cart] : [current()], p_store: storeId,
+    p_id: crypto.randomUUID(), p_items: cart.length ? [...cart] : [current()].filter(x => x.product), p_store: storeId,
     p_paid: Number($('paid').value), p_method: $('method').value, p_customer: $('client').value.trim()
   };
   const offline = !navigator.onLine;
