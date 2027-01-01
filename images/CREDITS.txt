@@ -1,0 +1,35 @@
+Photos des produits de KOD BUSINESS (recadrées, réduites ; les fichiers blanc-*.webp sont détourés et recolorés par l'application)
+
+1) Amazon Berkeley Objects (c) Amazon.com, licence CC BY 4.0
+   https://amazon-berkeley-objects.s3.amazonaws.com/index.html - https://creativecommons.org/licenses/by/4.0/
+   Toutes les photos sauf celles citées en 2 et 3.
+   Jeu de données : Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora (Amazon.com), Jasmine Collins, Jitendra Malik (UC Berkeley)
+
+2) Clothing dataset, Alexey Grigorev et contributeurs, utilisation libre
+   https://github.com/alexeygrigorev/clothing-dataset-small
+   robe, jupe, chemise, jean, pantalon, short
+
+3) Grocery Store Dataset, https://github.com/marcusklasson/GroceryStoreDataset
+   banane, orange, mangue, pomme, ananas, pasteque, avocat, citron, papaye, oignon, tomate, carotte, chou, ail, gingembre, poivron, concombre, aubergine, courgette
+
+MIT License
+
+Copyright (c) 2019 Marcus Klasson
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
