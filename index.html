@@ -166,14 +166,21 @@ details{margin-bottom:14px}summary{font-weight:600;padding:10px 0;color:var(--ac
   <p id="subNote"></p>
   <p id="who"></p>
   <form id="orgForm" hidden>
+    <h2>Mon entreprise</h2><p class="muted" style="margin:0 0 16px">Ces informations apparaîtront sur vos reçus. Seul le nom est obligatoire.</p>
     <label for="org">Nom de votre entreprise</label>
-    <input id="org" required maxlength="80">
-    <button>Créer l’entreprise</button>
+    <input id="org" required maxlength="60" autocomplete="organization">
+    <label for="orgPhone">Téléphone (facultatif)</label><input id="orgPhone" type="tel" maxlength="30" autocomplete="tel">
+    <label for="orgAddress">Adresse (facultatif)</label><input id="orgAddress" maxlength="80">
+    <label for="orgLogo">Logo (facultatif)</label><input id="orgLogo" type="file" accept="image/*">
+    <img id="orgPreview" alt="Logo" style="max-width:120px;max-height:120px;display:block;margin-bottom:14px" hidden>
+    <button>Enregistrer et commencer</button>
+    <button value="later" class="alt" style="margin-bottom:14px">Plus tard, garder seulement le nom</button>
   </form>
   <h2 id="orgName"></h2>
   <div id="shop" hidden>
     <nav><button type="button" data-go="day" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Accueil</button><button type="button" data-go="sale" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h11L21 7H6M9 20h.1M18 20h.1"/></svg>Ventes</button><button type="button" data-go="add" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Produits</button><button type="button" data-go="stock" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 4h6v6H9zM4 13h6v6H4zM14 13h6v6h-6z"/></svg>Stock</button><button type="button" data-go="more" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Plus</button></nav>
     <div data-tab="day"><h2 id="hello">Bonjour 👋</h2><div id="helloShop" class="muted" style="font-size:15px"></div>
+<button type="button" id="shopTodo" data-go="shopinfo" style="background:#fff0d9;color:#8a4b00;margin:12px 0 0;text-align:left;font-size:14px" hidden></button>
 <div class="tiles"><div class="tile" style="background:linear-gradient(135deg,#0074f9,#0063eb)"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h11L21 7H6M9 20h.1M18 20h.1"/></svg><div>Encaissé du jour<strong><span id="dSales">0</span> F</strong><em id="dSalesP"></em></div></div><div class="tile" style="background:linear-gradient(135deg,#03bb64,#27c67e)"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><div>Produits en stock<strong><span id="dStock">0</span></strong><em id="dStockP"></em></div></div><div class="tile" style="background:linear-gradient(135deg,#7437e0,#884de5)"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M5 20v-5M12 20V9M19 20V4"/></svg><div>Bénéfice du jour<strong><span id="dProfit">0</span> F</strong><em id="dProfitP"></em></div></div><div class="tile" style="background:linear-gradient(135deg,#d1e6fe,#bbd8fd);color:var(--navy)"><svg viewBox="0 0 24 24"><path d="M4 7h15v13H4zM4 7l11-3v3M15 13h4"/></svg><div>Dépenses<strong><span id="dExp">0</span> F</strong><em id="dExpP"></em></div></div></div>
 <div class="duo"><section class="quick"><h3>⚡ Actions rapides</h3>
 <button type="button" data-go="sale" style="background:#0142a6"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h11L21 7H6M9 20h.1M18 20h.1"/></svg>Nouvelle vente →</button>
@@ -438,6 +445,7 @@ async function show() {
   $('shopPreview').hidden = !shopInfo.logo;
   $('orgName').textContent = data[0].name;
   greet();
+  remindShop();
   $('shop').hidden = false;
   $('logout').hidden = document.querySelector('[data-tab="more"]').hidden;
   $('bell').hidden = $('burger').hidden = false;
@@ -461,14 +469,26 @@ $('authForm').onsubmit = async e => {
 
 $('orgForm').onsubmit = async e => {
   e.preventDefault();
-  const button = e.target.querySelector('button');
+  const buttons = e.target.querySelectorAll('button');
   const name = $('org').value.trim();
   if (!name) return;
-  button.disabled = true;
-  const { error } = await db.rpc('create_organization', { org_name: name });
-  button.disabled = false;
+  const extra = e.submitter?.value === 'later' ? {} : { phone: $('orgPhone').value.trim(), address: $('orgAddress').value.trim(), logo: newLogo };
+  buttons.forEach(b => b.disabled = true);
+  const { data: id, error } = await db.rpc('create_organization', { org_name: name });
+  let failed = null;
+  if (!error && (extra.phone || extra.address || extra.logo)) failed = (await db.rpc('update_shop',
+    { p_org: id, p_name: name, p_phone: extra.phone, p_address: extra.address, p_logo: extra.logo })).error;
+  buttons.forEach(b => b.disabled = false);
   if (error) return oops(error);
-  show();
+  newLogo = null;
+  e.target.reset(); $('orgPreview').hidden = true;
+  await show();
+  if (!failed || $('shop').hidden) return;
+  // L’entreprise existe déjà : on garde la saisie dans les paramètres pour réessayer
+  $('shopPhone').value = extra.phone; $('shopAddress').value = extra.address;
+  if (extra.logo) { newLogo = extra.logo; $('shopPreview').src = newLogo; $('shopPreview').hidden = false; }
+  go('shopinfo');
+  fail(failed);
 };
 
 let orgId, storeId;
@@ -1142,8 +1162,8 @@ async function loadPdf() {
 let shopInfo = {};
 let newLogo = null;
 
-$('shopLogo').onchange = () => {
-  const file = $('shopLogo').files[0];
+const pickLogo = (input, preview) => $(input).onchange = () => {
+  const file = $(input).files[0];
   if (!file) return;
   const image = new Image();
   image.onload = () => {
@@ -1158,12 +1178,21 @@ $('shopLogo').onchange = () => {
       newLogo = canvas.toDataURL('image/png');
       size -= 30;
     } while (newLogo.length > 290000 && size >= 60);
-    $('shopPreview').src = newLogo; $('shopPreview').hidden = false;
+    $(preview).src = newLogo; $(preview).hidden = false;
     URL.revokeObjectURL(image.src);
   };
   image.onerror = () => toast('Image illisible.');
   image.src = URL.createObjectURL(file);
 };
+pickLogo('shopLogo', 'shopPreview');
+pickLogo('orgLogo', 'orgPreview');
+
+// Rappel sur l’accueil tant que le logo ou le téléphone manque
+function remindShop() {
+  const missing = [!shopInfo.logo && 'votre logo', !shopInfo.phone && 'votre téléphone'].filter(Boolean);
+  $('shopTodo').hidden = !missing.length;
+  $('shopTodo').textContent = '🏪 Ajoutez ' + missing.join(' et ') + ' pour vos reçus ›';
+}
 
 $('shopForm').onsubmit = async e => {
   e.preventDefault();
@@ -1177,6 +1206,7 @@ $('shopForm').onsubmit = async e => {
   newLogo = null;
   $('orgName').textContent = values.name;
   greet();
+  remindShop();
   toast('Entreprise enregistrée.', 'ok');
 };
 
