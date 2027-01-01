@@ -554,6 +554,58 @@ async function shrink(file) {
   return canvas.toDataURL('image/jpeg', 0.7);
 }
 
+// Couleurs reconnues dans le nom d’un produit (sans accents). Les noms composés passent en premier.
+const COLORS = [
+  [/bleue?s? (?:de )?(?:ciel|turquoise)/, '#5bb8f0'], [/bleue?s? (?:marine|nuit)|marine/, '#1b2a5c'], [/bleue?s? roi/, '#1f45d8'],
+  [/vert(?:e|s|es)? (?:olive|militaire|kaki)|kaki/, '#77753a'], [/vert(?:e|s|es)? (?:pomme|citron|fluo)/, '#8fd128'], [/vert(?:e|s|es)? (?:bouteille|sapin)/, '#14532d'],
+  [/jaunes? (?:moutarde|or)/, '#d9a41c'], [/rouges? (?:bordeaux|vin)|bordeaux|grenat/, '#7d1631'], [/roses? (?:fuchsia|fushia)|fuchsia|fushia/, '#e0218a'],
+  [/vert(?:e|s|es)?/, '#1fa34a'], [/rouges?(?! a levres?)/, '#e02424'], [/bleue?s?/, '#2563eb'], [/jaunes?/, '#facc15'], [/noire?s?/, '#25272c'],
+  [/blanc(?:s|he|hes)?/, '#ffffff'], [/gris(?:e|es)?/, '#8c939d'], [/oranges?/, '#f97316'], [/roses?/, '#f472b6'], [/violet(?:s|te|tes)?|mauves?|lilas/, '#8b3fd9'],
+  [/marrons?|brun(?:e|s|es)?/, '#7b4a26'], [/beiges?|cremes?|ecrus?/, '#e6d3ae'], [/turquoises?/, '#1fc4bd'], [/dore(?:e|s|es)?|or/, '#d4a017'], [/argent(?:e|es|ee|ees)?/, '#c3c9d1']
+].map(([words, color]) => [new RegExp('\\b(?:' + words.source + ')\\b(?: (clair|fonce)(?:e|s|es)?\\b)?', 'g'), color]);
+
+// Mélange une couleur avec du blanc (255) ou du noir (0)
+const mix = (hex, to, part) => '#' + [1, 3, 5].map(i =>
+  Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - part) + to * part).toString(16).padStart(2, '0')).join('');
+
+// Renvoie les couleurs trouvées (dans l’ordre du nom) et le nom sans ces couleurs
+function colorsIn(n) {
+  const hits = [];
+  for (const [words, color] of COLORS)
+    n = n.replace(words, (text, tone, at) => {
+      hits.push([at, tone === 'clair' ? mix(color, 255, .45) : tone === 'fonce' ? mix(color, 0, .4) : color]);
+      return ' '.repeat(text.length);
+    });
+  return [hits.sort((a, b) => a[0] - b[0]).map(h => h[1]), n];
+}
+
+// Dessins qui prennent la couleur du nom : "F" est remplacé par la couleur
+const SHAPES = [
+  [/pantalon|jean|culotte|short/, '<path fill="F" d="M14 6h20l4 36h-10l-4-24-4 24H10z"/><path d="M14 11h20M24 11v7"/>'],
+  [/chemise|t-?shirt|vetement|habit|polo|maillot|pull|veste/, '<path fill="F" d="M17 7L5 14l4 9 5-2v20h20V21l5 2 4-9-12-7c-2 5-12 5-14 0z"/>'],
+  [/robe|boubou|jupe/, '<path fill="F" d="M17 5l2 6h10l2-6 3 3-3 13 8 21H9l8-21-3-13z"/><path d="M17 21h14M20 27l-3 14M28 27l3 14"/>'],
+  [/tissu|rouleau|pagne|bazin|foulard|voile|drap|rideau|serviette/, '<path fill="F" d="M9 14v24c0 3 4 5 8 5h23V17H17z"/><ellipse fill="F" cx="17" cy="12" rx="8" ry="6"/><path fill="F" d="M17 6h20c5 0 5 11 3 11H19"/><path d="M17 9c-5 0-5 6 0 6s5-4 1-4M24 23v14M32 23v14"/>'],
+  [/chaussure|basket|sandale/, '<path fill="F" d="M5 15c5 4 10 3 13-2l11 11c3 3 14 2 14 9v3H5z"/><path fill="#fff" d="M5 34h38v5H5z"/><path d="M19 21l4-3M23 25l4-3"/>'],
+  [/sac\b|sacs\b|valise/, '<path fill="none" stroke-width="3" d="M16 18v-4c0-10 16-10 16 0v4"/><path fill="F" d="M9 17h30l3 25H6z"/><path d="M8 26h32M24 24v5"/>'],
+  [/telephone/, '<rect fill="F" x="13" y="4" width="22" height="40" rx="5"/><rect fill="#e9f1ff" x="16" y="10" width="16" height="26" rx="1"/><path d="M22 40h4"/>'],
+  [/montre/, '<path fill="F" d="M17 4h14l1 11H16zM16 33h16l-1 11H17z"/><circle fill="F" cx="24" cy="24" r="12"/><circle fill="#fff" cx="24" cy="24" r="8"/><path d="M24 19v5l4 2"/>'],
+  [/velo/, '<g fill="none" stroke="F" stroke-width="3"><circle cx="12" cy="31" r="8"/><circle cx="36" cy="31" r="8"/><path d="M12 31l6-14h13l5 14M18 17l6 14 7-14M12 31h12M31 17l-1-6h5M15 13h6"/></g>'],
+  [/stylo|crayon/, '<path fill="F" d="M33 5l10 10-25 25-13 3 3-13z"/><path d="M8 30l10 10M29 9l10 10"/>'],
+  [/cahier|livre/, '<path fill="F" d="M10 5h28v38H10z"/><path d="M16 5v38M21 14h12M21 20h12"/>'],
+  [/peinture/, '<path fill="none" d="M9 15c0-15 30-15 30 0"/><path fill="#eceff3" d="M9 15h30l-3 28H12z"/><path fill="F" d="M9 15c0-6 30-6 30 0v9c-3 5-6-2-9 3s-6-3-9 2-9 1-12-4z"/>'],
+  [/parfum|cosmetique|pommade|huile|boisson|jus|soda|biere|vin\b/, '<path fill="#eceff3" d="M19 3h10v7H19z"/><path fill="F" d="M20 10h8v5c6 3 7 6 7 10v15c0 2-1 4-4 4H17c-3 0-4-2-4-4V25c0-4 1-7 7-10z"/><path fill="#fff" d="M13 26h22v9H13z"/>'],
+  [/savon/, '<rect fill="F" x="4" y="16" width="40" height="22" rx="9"/><rect fill="none" x="11" y="21" width="26" height="12" rx="6"/><path fill="#fff" d="M36 8a3 3 0 100 .1zM27 6a2 2 0 100 .1z"/>']
+];
+const BOX = '<path fill="F" d="M5 15l19-9 19 9v20l-19 9-19-9z"/><path d="M5 15l19 9 19-9M24 24v20M14 11l19 9"/>';
+let paints = 0;
+function drawing(shape, [a, b = a]) {
+  const id = 'paint' + ++paints;
+  return '<svg viewBox="0 0 48 48" style="width:82%;height:82%;margin:0" aria-hidden="true">'
+    + `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="48" y1="0" y2="0"><stop offset=".5" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/></linearGradient>`
+    + `<g fill="none" stroke="${a === '#ffffff' ? '#8a96ad' : a === '#25272c' ? '#6b7280' : mix(a, 0, .35)}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">`
+    + shape.replaceAll('"F"', `"url(#${id})"`) + '</g></svg>';
+}
+
 function picture(name, photo) {
   if (photo) {
     const img = document.createElement('img');
@@ -561,8 +613,23 @@ function picture(name, photo) {
     return img;
   }
   const n = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const found = PICS.find(([words]) => new RegExp('\\b(?:' + words.source + ')').test(n));
+  const [colors, rest] = colorsIn(n);
+  const match = (list, text) => list.find(([words]) => new RegExp('\\b(?:' + words.source + ')').test(text));
+  const named = match(PICS, rest);
+  // « Orange » ou « Crème » seuls sont des produits, pas des couleurs
+  const found = named || match(PICS, n);
   const box = document.createElement('div'); box.className = 'pic';
+  if (colors.length && (named || !found)) {
+    const shape = match(SHAPES, rest);
+    if (shape || !named) {
+      box.innerHTML = drawing(shape ? shape[1] : BOX, colors);
+      box.style.background = colors.includes('#ffffff') ? '#d5deee' : mix(colors[0], 255, .85);
+    } else {
+      box.textContent = named[1];
+      box.style.background = colors[0];
+    }
+    return box;
+  }
   box.textContent = found ? found[1] : '📦';
   box.style.background = found ? found[2] : '#e8eefb';
   return box;
