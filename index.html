@@ -169,6 +169,7 @@ nav svg{display:block;margin:0 auto 3px}
         <label for="low">Alerte si le stock descend à</label><input id="low" type="number" min="0" step="any" value="5" required>
         <label for="sname">Nom du fournisseur (facultatif)</label><input id="sname" maxlength="100">
         <label for="sphone">Numéro du fournisseur (facultatif)</label><input id="sphone" type="tel" maxlength="20">
+        <label for="pphoto">Photo du produit (facultatif)</label><input id="pphoto" type="file" accept="image/*">
         <button>Ajouter le produit</button>
       </form>
     </section>
@@ -334,7 +335,7 @@ const saveStock = (productId, quantity) => db.from('stock_levels').upsert(
 async function loadProducts() {
   try { storeId = await getStore(); } catch (e) { return say('Erreur : ' + e.message); }
   const { data, error } = await db.from('products')
-    .select('id,name,supplier_name,supplier_phone,purchase_price,sale_price,low_stock_threshold,stock_levels!stock_levels_product_id_fkey(quantity,store_id)')
+    .select('id,name,photo,supplier_name,supplier_phone,purchase_price,sale_price,low_stock_threshold,stock_levels!stock_levels_product_id_fkey(quantity,store_id)')
     .eq('organization_id', orgId).eq('is_active', true).order('name');
   if (error) return say('Erreur : ' + error.message);
   $('list').replaceChildren(...data.map(item));
@@ -352,6 +353,12 @@ async function loadProducts() {
 }
 
 const PICS = [
+  [/charbon|bois/, '🪨', '#e3e3e3'], [/gaz/, '🔥', '#ffe6d5'], [/oeuf/, '🥚', '#fff3df'], [/mais|mil|sorgho|cereale/, '🌽', '#fff4c7'],
+  [/haricot|arachide|niebe/, '🥜', '#f3e6d0'], [/igname|patate|pomme/, '🥔', '#f1e5d2'], [/sel\b/, '🧂', '#eef2f6'], [/cafe|the\b/, '☕', '#efe3d8'],
+  [/glace|creme/, '🍦', '#fdf0f5'], [/biere|vin\b/, '🍺', '#fdf0c8'], [/medicament/, '💊', '#e6f4ff'], [/parfum|cosmetique|pommade/, '🧴', '#f6e6ff'],
+  [/cahier|livre|stylo|fourniture/, '📚', '#e6eeff'], [/ampoule|lampe/, '💡', '#fff8d6'], [/pile|batterie/, '🔋', '#e7f6e7'], [/montre/, '⌚', '#eceff3'],
+  [/lunette/, '👓', '#eceff3'], [/moto|piece/, '🏍️', '#ffe4e4'], [/velo/, '🚲', '#e4f1ff'], [/ciment|brique|fer\b/, '🧱', '#f2ded5'],
+  [/peinture/, '🎨', '#f1ecff'], [/outil|marteau/, '🔨', '#eaeaea'], [/jouet/, '🧸', '#fbe9da'], [/ordinateur/, '💻', '#e8edf5'],
   [/pantalon|jean/, '👖', '#dbe7ff'], [/chemise|t-?shirt|vetement|habit|polo/, '👕', '#e3f4ff'],
   [/robe|pagne|boubou|jupe/, '👗', '#fde2f0'], [/tissu|rouleau/, '🧵', '#efe3ff'],
   [/chaussure|basket|sandale/, '👟', '#eceff3'], [/sac\b/, '👜', '#f3e6d8'],
@@ -361,7 +368,21 @@ const PICS = [
   [/legume|tomate|oignon/, '🍅', '#ffe0dc'], [/savon|lessive/, '🧼', '#dcf5ee'],
   [/telephone|chargeur|ecouteur/, '📱', '#e4e6ff'], [/nourriture|aliment|pate|biscuit/, '🍲', '#fdebd3']
 ];
-function picture(name) {
+async function shrink(file) {
+  const image = await createImageBitmap(file);
+  const side = Math.min(image.width, image.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 200;
+  canvas.getContext('2d').drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 200, 200);
+  return canvas.toDataURL('image/jpeg', 0.7);
+}
+
+function picture(name, photo) {
+  if (photo) {
+    const img = document.createElement('img');
+    img.src = photo; img.alt = ''; img.className = 'pic'; img.style.objectFit = 'cover';
+    return img;
+  }
   const n = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const found = PICS.find(([words]) => new RegExp('\\b(?:' + words.source + ')').test(n));
   const box = document.createElement('div'); box.className = 'pic';
@@ -466,7 +487,7 @@ function item(p) {
     loadProducts();
   };
   const edit = document.createElement('button');
-  edit.className = 'alt'; edit.textContent = 'Modifier (nom, prix)'; edit.style.marginTop = '8px';
+  edit.className = 'alt'; edit.textContent = 'Modifier (nom, prix, photo)'; edit.style.marginTop = '8px';
   const form = document.createElement('form'); form.hidden = true; form.style.marginTop = '8px';
   const [newName, newBuy, newSell] = [['Nom', p.name, 'text'], ['Prix d’achat', p.purchase_price, 'number'], ['Prix de vente', p.sale_price, 'number']].map(([text, value, type]) => {
     const label = document.createElement('label'); label.textContent = text;
@@ -482,6 +503,9 @@ function item(p) {
     label.append(field); form.append(label);
     return field;
   });
+  const photoLabel = document.createElement('label'); photoLabel.textContent = 'Nouvelle photo';
+  const newPhoto = document.createElement('input'); newPhoto.type = 'file'; newPhoto.accept = 'image/*';
+  photoLabel.append(newPhoto); form.append(photoLabel);
   const save = document.createElement('button'); save.textContent = 'Valider les changements';
   form.append(save);
   edit.onclick = () => { form.hidden = !form.hidden; };
@@ -489,13 +513,16 @@ function item(p) {
     e.preventDefault();
     if (!newName.value.trim()) return;
     save.disabled = true;
-    const { error } = await db.from('products').update({ name: newName.value.trim(), purchase_price: newBuy.value, sale_price: newSell.value, supplier_name: newSupplier.value.trim() || null, supplier_phone: newPhone.value.trim() || null }).eq('id', p.id);
+    let photo = p.photo;
+    try { if (newPhoto.files[0]) photo = await shrink(newPhoto.files[0]); }
+    catch (err) { save.disabled = false; return alert('Photo illisible. Essayez une autre.'); }
+    const { error } = await db.from('products').update({ photo, name: newName.value.trim(), purchase_price: newBuy.value, sale_price: newSell.value, supplier_name: newSupplier.value.trim() || null, supplier_phone: newPhone.value.trim() || null }).eq('id', p.id);
     save.disabled = false;
     if (error) return alert('Erreur : ' + error.message);
     say('Produit modifié.');
     loadProducts();
   };
-  li.append(picture(p.name), title, info, row);
+  li.append(picture(p.name, p.photo), title, info, row);
   if (q <= Number(p.low_stock_threshold) && p.supplier_phone) {
     const call = document.createElement('button'); call.type = 'button'; call.className = 'alt';
     call.style.marginTop = '8px'; call.textContent = '📞 Appeler ' + (p.supplier_name || 'le fournisseur');
@@ -516,6 +543,7 @@ $('prodForm').onsubmit = async e => {
   const { data, error } = await db.from('products').insert({
     organization_id: orgId, name, purchase_price: $('buy').value,
     sale_price: $('sell').value, low_stock_threshold: $('low').value,
+    photo: $('pphoto').files[0] ? await shrink($('pphoto').files[0]).catch(() => null) : null,
     supplier_name: $('sname').value.trim() || null, supplier_phone: $('sphone').value.trim() || null
   }).select('id').single();
   if (error) { button.disabled = false; return say('Erreur : ' + error.message); }
@@ -542,7 +570,7 @@ function drawGrid() {
     const info = document.createElement('span');
     const stock = Number(p.stock_levels.find(l => l.store_id === storeId)?.quantity ?? 0);
     info.textContent = money(p.sale_price) + ' F · ' + (stock > 0 ? 'stock ' + stock : 'épuisé');
-    card.append(picture(p.name), name, info);
+    card.append(picture(p.name, p.photo), name, info);
     card.onclick = () => { const top = $('grid').scrollTop; $('sprod').value = p.id; updateTotal(); $('grid').scrollTop = top; };
     return card;
   });
