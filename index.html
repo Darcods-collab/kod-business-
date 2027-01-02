@@ -1418,12 +1418,14 @@ const cartTotal = () => round2(cart.reduce((t, x) => t + lineTotal(x), 0));
 // Stock restant, ventes hors ligne non envoyées déduites
 const available = p => round2(stockOf(p) - pending().flatMap(s => s.p_items).filter(x => x.product === p.id).reduce((t, x) => t + x.qty, 0));
 
-function addToCart(p) {
+// toTop : un produit touché dans la grille passe en tête de liste ; le bouton + garde l’ordre
+function addToCart(p, toTop) {
   const line = cart.find(x => x.product === p.id);
+  if (line && toTop) { cart = [line, ...cart.filter(x => x !== line)]; drawCart(); }
   // Ce qui reste une fois la vente en cours déduite (une fraction est possible : 0,5 kg)
   const left = round2(available(p) - (line?.qty || 0));
   if (left < 1) return toast(left > 0 ? 'Il reste seulement ' + money(left) + ' en stock : ' + p.name : 'Stock épuisé : ' + p.name, 'bad');
-  if (line) line.qty = round2(line.qty + 1); else cart.push({ product: p.id, qty: 1 });
+  if (line) line.qty = round2(line.qty + 1); else cart.unshift({ product: p.id, qty: 1 });
   drawCart();
 }
 
@@ -1433,7 +1435,7 @@ function drawGrid() {
   const cards = products.filter(p => plain(p.name).includes(q)).map(p => {
     const line = cart.find(x => x.product === p.id);
     const stock = available(p);
-    const card = el('button', { type: 'button', className: stock > 0 ? '' : 'out', onclick: () => addToCart(p) }, productPic(p),
+    const card = el('button', { type: 'button', className: stock > 0 ? '' : 'out', onclick: () => addToCart(p, true) }, productPic(p),
       el('div', { textContent: p.name }), el('span', { textContent: money(p.sale_price) + ' F' }),
       el('span', { className: 'muted', textContent: stock > 0 ? 'stock ' + money(stock) : 'épuisé' }));
     card.setAttribute('aria-pressed', !!line);
