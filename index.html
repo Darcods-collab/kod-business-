@@ -936,7 +936,7 @@ nourriture,repas,plat cuisine||🍲`.split('\n').map(line => {
   const [names, photo, icon, tints = '', food] = line.split('|');
   // Pluriel accepté sur chaque mot
   const words = names.split(',').map(w => w.split(' ').map(x => x + '(?:s|x)?').join(' +')).sort((a, b) => b.length - a.length);
-  return { words: new RegExp('\\b(?:' + words.join('|') + ')\\b'), photo, icon, tints: tints.split(',').filter(Boolean), food: !!food };
+  return { names: names.split(','), words: new RegExp('\\b(?:' + words.join('|') + ')\\b'), photo, icon, tints: tints.split(',').filter(Boolean), food: !!food };
 });
 // Photos blanches que l’application teinte dans la couleur demandée
 const DYED = ['tissu', 'serviette', 'cartable', 'casquette', 'foulard', 'basket', 'coussin'];
@@ -944,7 +944,7 @@ const DYED = ['tissu', 'serviette', 'cartable', 'casquette', 'foulard', 'basket'
 // Nom sans accents ni ponctuation
 const simple = name => plain(name.replace(/œ/gi, 'oe')).replace(/[^a-z0-9]/g, ' ');
 // « Sac de riz » est du riz : l’emballage ne compte pas
-const PACK = /\b(?:sacs?|paquets?|cartons?|boites?|bouteilles?|bidons?|sachets?|pots?|kilos?|kgs?|tas|lots?|douzaines?|plaquettes?|casiers?) +(?:de |d )(?! *(?:voyage|ecole|main|dos))/g;
+const PACK = /\b(?:sacs?|paquets?|cartons?|boites?|bouteilles?|bidons?|sachets?|pots?|kilos?|kgs?|tas|lots?|douzaines?|plaquettes?|casiers?) +(?:de |d )(?! *(?:voyage|ecole|main|dos|sport|marque|luxe|femme))/g;
 // Le premier produit cité l’emporte (« jus d’orange » est un jus), puis le nom le plus long
 function recognise(n) {
   const find = text => {
@@ -955,7 +955,53 @@ function recognise(n) {
     }
     return best;
   };
-  return find(n.replace(PACK, t => ' '.repeat(t.length))) || find(n);
+  return find(n.replace(PACK, t => ' '.repeat(t.length)));
+}
+
+// ---- Noms mal écrits : « Bougi », « Cimen », « Chossure » ----
+// Même son = même clé (lettres muettes, doubles, k/qu/c, ph/f, eau/au/o…)
+const sound = w => w.replace(/ph/g, 'f').replace(/qu|q|ck|c(?![eiyh])/g, 'k').replace(/eau|au/g, 'o').replace(/ai|ei|ay|ey/g, 'e').replace(/y/g, 'i')
+  .replace(/c(?=[ei])/g, 's').replace(/g(?=[ei])/g, 'j').replace(/z/g, 's').replace(/([ae])[mn](?![aeiouymn])/g, 'an')
+  .replace(/(.)\1+/g, '$1').replace(/(?<=..)(?:e|s|x|t|d|er|es|ent)+$/, '');
+// Vrais mots proches d’un produit de la liste : on ne les « corrige » pas
+const REAL_WORDS = new Set('boule bouche bouillotte balle bille bonnette bosse botin bottin boxe broche chandelier chapiteau charrette chenet claie cocon colis coquille corset courge coussinet crabe cranes crepe cruche date demarreur echarde ecrin flacon fourche fromager gilet housse linge litre livret maille maillet maillon maquette meule miche monture moulin patere paume pierre piler plancher pompe port poulie poulpe puits radis sabre sauce toile touche tulle voilette coral cousin farce feuillet galet raie sole chasse bourre bouilli briquette'.split(' '));
+const VOCABULARY = [...new Set([...PRODUCTS.flatMap(p => p.names.flatMap(w => w.split(' '))), ...'rouge bleu jaune vert noir blanc rose gris marron violet orange beige'.split(' ')])].filter(w => w.length > 3);
+const SOUNDS = new Map();
+for (const w of VOCABULARY) SOUNDS.set(sound(w), [...(SOUNDS.get(sound(w)) || []), w]);
+
+// Nombre de fautes entre deux mots (lettre oubliée, en trop, changée ou inversée)
+function typos(a, b) {
+  const d = [...Array(a.length + 1)].map((_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] !== b[j - 1]));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+// Dans le doute (deux produits aussi proches), le mot reste tel quel : mieux vaut pas d’image qu’une mauvaise
+function fixWord(word) {
+  if (word.length < 4 || /\d/.test(word) || REAL_WORDS.has(word) || REAL_WORDS.has(word.replace(/s$/, '')) || VOCABULARY.includes(word)) return word;
+  const same = list => list.length && list.every(w => recognise(w)?.icon === recognise(list[0])?.icon && recognise(w)?.photo === recognise(list[0])?.photo);
+  const single = word.replace(/s$/, '');
+  const nearest = (list, most) => {
+    const near = list.map(w => [typos(single, w), w]).filter(([n]) => n <= most);
+    const least = Math.min(...near.map(x => x[0]));
+    return near.filter(x => x[0] === least).map(x => x[1]);
+  };
+  let best = nearest(SOUNDS.get(sound(word)) || [], 4);
+  if (!best.length && word.length > 4) best = nearest(VOCABULARY.filter(w => w.length > 4 && sound(w)[0] === sound(word)[0] && Math.abs(w.length - single.length) < 3), single.length > 8 ? 2 : 1);
+  return same(best) ? best[0] : word;
+}
+// Nom prêt à être reconnu : corrigé seulement si rien n’a été trouvé tel quel
+const corrections = new Map();
+function readable(name) {
+  const n = simple(name);
+  if (!corrections.has(n)) {
+    const fixed = recognise(n) ? n : n.split(' ').map(fixWord).join(' ');
+    corrections.set(n, recognise(fixed) ? fixed : n);
+  }
+  return corrections.get(n);
 }
 
 // whole : garde l’emballage entier sur fond blanc au lieu de recadrer
@@ -1026,7 +1072,7 @@ function drawing(shape, [a, b = a]) {
 function picture(name, photo) {
   const show = src => el('img', { src, alt: '', className: 'pic', style: 'object-fit:cover' });
   if (photo && photo !== NO_PHOTO) return show(photo);
-  const n = simple(name);
+  const n = readable(name);
   const p = recognise(n);
   const blank = p ? n.slice(0, p.at) + ' '.repeat(p.text.length) + n.slice(p.at + p.text.length) : n;
   const [colors] = colorsIn(blank);
@@ -1077,7 +1123,7 @@ async function download(url) {
 // Cherche seulement si le nom contient une marque ou un mot inconnu
 function brandWords(name) {
   const n = simple(name);
-  const p = recognise(n);
+  const p = recognise(readable(name));
   const extra = tokens(p ? colorsIn(n.replace(p.text, ' '))[1] : n);
   return extra.length && (!p || p.food) ? tokens(n) : [];
 }
