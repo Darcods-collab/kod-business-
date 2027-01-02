@@ -106,10 +106,11 @@ dialog h3{margin:0;font-size:19px}
 .line{display:flex;align-items:center;gap:8px}.line>div:first-child{flex:1;min-width:0}.line b{display:block;overflow-wrap:anywhere}
 .step{display:flex;align-items:center;gap:4px}.step button{width:42px;height:42px;margin:0;padding:0;font-size:20px;background:#eef2fb;color:var(--text)}.step input{width:58px;margin:0;padding:10px 4px;text-align:center}
 /* iPhone : deux touches rapides ajoutent deux produits au lieu d’agrandir la page (le zoom à deux doigts reste possible) */
-#saleForm,#saleForm *{touch-action:manipulation}
+html,html *{touch-action:manipulation}
+.grid{overflow-x:hidden}
 /* Glisser d’un écran à l’autre : l’écran suivant suit le doigt à côté de l’écran actuel */
 html,body{overscroll-behavior-x:none}#shop{position:relative;display:flow-root}
-[data-tab].next{position:absolute;left:0;width:100%;margin-top:0}
+[data-tab].next{position:absolute;left:0;width:100%;margin-top:0}[data-tab].slide{will-change:transform}
 .totalBox{display:flex;justify-content:space-between;align-items:baseline;background:#eef4ff;border-radius:14px;padding:14px;margin:14px 0;font-weight:600}.totalBox strong{font-size:24px}
 #change{margin:-4px 0 14px;font-weight:700}#change:empty{display:none}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}.kpis div{border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13px}.kpis strong{display:block;font-size:19px;margin-top:4px;white-space:nowrap}.kpis .wide{grid-column:1/-1;background:#eef4ff;border-color:#eef4ff}.kpis .wide strong{font-size:24px}
@@ -1722,8 +1723,11 @@ function clearSlide() {
   const { from, to, timer } = slide;
   slide = null;
   clearTimeout(timer);
-  for (const panel of [from, to]) panel.style.transform = panel.style.transition = panel.style.top = '';
-  if (to.classList.contains('next')) { to.classList.remove('next'); to.hidden = true; }
+  for (const panel of [from, to]) if (panel) {
+    panel.style.transform = panel.style.transition = panel.style.top = '';
+    panel.classList.remove('slide');
+  }
+  if (to?.classList.contains('next')) { to.classList.remove('next'); to.hidden = true; }
 }
 function swipeTarget(dir) {
   const now = screenNow(), i = SWIPE.indexOf(now);
@@ -1741,30 +1745,32 @@ function scrollsSideways(node, dir) {
 }
 function startSlide(dir) {
   const tab = swipeTarget(dir);
-  if (!tab) return false;
-  if (tab === 'stock') setLow('');
-  if (tab === 'sale') drawGrid();
   const from = document.querySelector('[data-tab="' + screenNow() + '"]');
+  from.classList.add('slide');
+  // Pas d’écran de ce côté : la page résiste un peu puis revient
+  if (!tab) return slide = { dir, from, width: innerWidth };
+  if (tab === 'stock') setLow('');
+  if (tab === 'sale' && !$('grid').childNodes.length) drawGrid();
   const to = document.querySelector('[data-tab="' + tab + '"]');
   // Le nouvel écran commence en haut de la partie visible, sans faire sauter l’en-tête
   const base = $('shop').getBoundingClientRect().top + scrollY;
   const edge = parseFloat(getComputedStyle(document.querySelector('header')).paddingTop) + 10;
-  to.classList.add('next');
+  to.classList.add('next', 'slide');
   to.style.top = Math.max(0, scrollY + edge - base) + 'px';
   to.hidden = false;
   slide = { tab, dir, from, to, width: innerWidth, scroll: Math.max(0, Math.min(scrollY, base - edge)) };
-  moveSlide(0);
-  return true;
 }
 function moveSlide(x) {
   slide.x = slide.dir > 0 ? Math.min(0, x) : Math.max(0, x);
-  slide.from.style.transform = 'translateX(' + slide.x + 'px)';
-  slide.to.style.transform = 'translateX(' + (slide.x + slide.dir * slide.width) + 'px)';
+  slide.from.style.transform = 'translateX(' + (slide.to ? slide.x : slide.x / 4) + 'px)';
+  if (slide.to) slide.to.style.transform = 'translateX(' + (slide.x + slide.dir * slide.width) + 'px)';
 }
-function finishSlide(accept) {
+function finishSlide(accept, speed = 0) {
   const { tab, from, to, dir, width, scroll } = slide;
-  const time = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 220;
-  from.style.transition = to.style.transition = 'transform ' + time + 'ms ease-out';
+  const left = accept ? width - Math.abs(slide.x) : Math.abs(slide.x);
+  // Termine à l’allure du doigt, puis ralentit en douceur
+  const time = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : Math.max(200, Math.min(380, 2.2 * left / Math.max(speed, 0.5)));
+  for (const panel of [from, to]) if (panel) panel.style.transition = 'transform ' + time + 'ms cubic-bezier(.22,.8,.3,1)';
   moveSlide(accept ? -dir * width : 0);
   slide.done = () => {
     if (!accept) return clearSlide();
@@ -1782,7 +1788,7 @@ document.addEventListener('touchstart', e => {
   if (slide && e.touches.length > 1) finishSlide(false);
   touch = null;
   if (!$('shop').offsetParent || e.touches.length > 1 || e.target.closest('nav') || (e.target === document.activeElement && e.target.matches('input'))
-    || document.querySelector('dialog[open]') || (window.visualViewport?.scale || 1) > 1.01) return;
+    || document.querySelector('dialog[open]') || (window.visualViewport?.scale || 1) > 1.1) return;
   // Position sur le verre : elle ne bouge pas quand la page défile
   const { screenX: x, screenY: y } = e.touches[0];
   touch = { x, y, lastX: x, lastAt: e.timeStamp, speed: 0, target: e.target };
@@ -1797,25 +1803,31 @@ function onSwipe(e) {
   if (!touch) return;
   const { screenX, screenY } = e.touches[0];
   const dx = screenX - touch.x, dy = screenY - touch.y;
+  const dir = dx < 0 ? 1 : -1;
+  const sideways = Math.abs(dx) > Math.abs(dy) * 1.2;
+  // iPhone : seul le tout premier mouvement du doigt peut empêcher le défilement ; les suivants ne sont plus
+  // annulables, mais ils arrivent toujours, donc le glissement continue sans cela
+  if (e.cancelable && (slide || (sideways && Math.abs(dx) >= 3 && !scrollsSideways(touch.target, dir)))) e.preventDefault();
   if (!slide) {
     if (Math.hypot(dx, dy) < 8) return;
-    const dir = dx < 0 ? 1 : -1;
     // Geste vertical : la page défile normalement
-    if (!e.cancelable || Math.abs(dx) < Math.abs(dy) * 1.3 || scrollsSideways(touch.target, dir) || !startSlide(dir)) return touch = null;
+    if (!sideways || scrollsSideways(touch.target, dir)) return touch = null;
+    startSlide(dir);
+    touch.start = dx;  // part de la position du doigt, sans saut
   }
-  e.preventDefault();
-  if (e.timeStamp > touch.lastAt) touch.speed = (screenX - touch.lastX) / (e.timeStamp - touch.lastAt);
+  if (e.timeStamp > touch.lastAt) touch.speed = touch.speed * 0.4 + 0.6 * (screenX - touch.lastX) / (e.timeStamp - touch.lastAt);
   touch.lastX = screenX; touch.lastAt = e.timeStamp;
-  moveSlide(dx);
+  moveSlide(dx - touch.start);
 }
 function endSwipe(e) {
   e.currentTarget.removeEventListener('touchmove', onSwipe);
   e.currentTarget.removeEventListener('touchend', endSwipe);
   e.currentTarget.removeEventListener('touchcancel', endSwipe);
   if (touch && slide) {
-    // Il suffit d’un quart d’écran, ou d’un petit geste rapide
+    // Il suffit d’un cinquième d’écran, ou d’un petit geste rapide
     const speed = e.timeStamp - touch.lastAt < 100 ? -touch.speed * slide.dir : 0;
-    finishSlide(e.type === 'touchend' && speed > -0.2 && (Math.abs(slide.x) > slide.width / 4 || (speed > 0.3 && Math.abs(slide.x) > 20)));
+    finishSlide(!!slide.to && e.type === 'touchend' && speed > -0.2
+      && (Math.abs(slide.x) > slide.width / 5 || (speed > 0.25 && Math.abs(slide.x) > 12)), speed);
   }
   touch = null;
 }

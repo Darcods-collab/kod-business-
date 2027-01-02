@@ -1,4 +1,4 @@
-const CACHE = 'kod-v3';
+const CACHE = 'kod-v4';
 const LIBS = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js',
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'];
@@ -21,7 +21,8 @@ self.addEventListener('fetch', e => {
   })));
   if (r.mode !== 'navigate') return;
   // Page : la plus récente, ou la copie gardée si le réseau est absent ou trop lent
-  const fresh = fetch(r).then(res => {
+  // no-cache : demande toujours au site s’il y a une nouvelle version
+  const fresh = fetch(r, { cache: 'no-cache' }).then(res => {
     if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put('./', copy))); }
     return res;
   });
