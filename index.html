@@ -105,6 +105,8 @@ dialog h3{margin:0;font-size:19px}
 .grid button.out{opacity:.5}
 .line{display:flex;align-items:center;gap:8px}.line>div:first-child{flex:1;min-width:0}.line b{display:block;overflow-wrap:anywhere}
 .step{display:flex;align-items:center;gap:4px}.step button{width:42px;height:42px;margin:0;padding:0;font-size:20px;background:#eef2fb;color:var(--text)}.step input{width:58px;margin:0;padding:10px 4px;text-align:center}
+/* iPhone : deux touches rapides ajoutent deux produits au lieu d’agrandir la page (le zoom à deux doigts reste possible) */
+#saleForm,#saleForm *{touch-action:manipulation}
 .totalBox{display:flex;justify-content:space-between;align-items:baseline;background:#eef4ff;border-radius:14px;padding:14px;margin:14px 0;font-weight:600}.totalBox strong{font-size:24px}
 #change{margin:-4px 0 14px;font-weight:700}#change:empty{display:none}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}.kpis div{border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13px}.kpis strong{display:block;font-size:19px;margin-top:4px;white-space:nowrap}.kpis .wide{grid-column:1/-1;background:#eef4ff;border-color:#eef4ff}.kpis .wide strong{font-size:24px}
