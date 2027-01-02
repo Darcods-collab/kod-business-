@@ -338,6 +338,8 @@ function toast(text, kind = '') {
   const note = el('div', { className: 'toast ' + kind, textContent: text });
   // Un message doit rester visible au-dessus d’une fenêtre ouverte
   (document.querySelector('dialog[open]') || document.body).append($('toasts'));
+  // Le même message répété ne s’empile pas : il remplace le précédent
+  for (const old of [...$('toasts').children]) if (old.textContent === text) old.remove();
   $('toasts').append(note);
   setTimeout(() => note.remove(), Math.max(3000, text.length * 65));
 }
@@ -1418,7 +1420,9 @@ const available = p => round2(stockOf(p) - pending().flatMap(s => s.p_items).fil
 
 function addToCart(p) {
   const line = cart.find(x => x.product === p.id);
-  if ((line?.qty || 0) + 1 > available(p)) return toast(available(p) > 0 ? 'Il reste seulement ' + available(p) + ' en stock.' : p.name + ' est épuisé.', 'bad');
+  // Ce qui reste une fois la vente en cours déduite (une fraction est possible : 0,5 kg)
+  const left = round2(available(p) - (line?.qty || 0));
+  if (left < 1) return toast(left > 0 ? 'Il reste seulement ' + money(left) + ' en stock : ' + p.name : 'Stock épuisé : ' + p.name, 'bad');
   if (line) line.qty = round2(line.qty + 1); else cart.push({ product: p.id, qty: 1 });
   drawCart();
 }
